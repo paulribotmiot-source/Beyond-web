@@ -313,6 +313,15 @@ const tripsEl = $(".trips"), trips = $$(".trip"), ts = $(".ts"), tPhoto = $(".tr
 const TSETS = trips.map(r => JSON.parse(r.dataset.set));
 const tripImgs = TSETS.map(set => set.map(d => { const im = document.createElement("img"); im.src = vsrc(d.img, 1400); im.alt = ""; im.loading = "lazy"; tPhoto.insertBefore(im, ts); return im; }));
 let tripOn = -1, tripSub = 0, tripT = 0;
+/* phones: each row's own photo cycles through its set while it is on screen */
+trips.forEach((r, i) => {
+  const fig = $(".trip-m", r), ims = [$("img", fig)];
+  if (TSETS[i].length < 2 || reduce) return;
+  TSETS[i].slice(1).forEach(d => { const im = document.createElement("img"); im.src = vsrc(d.img, 1400); im.alt = ""; im.loading = "lazy"; fig.appendChild(im); ims.push(im); });
+  ims[0].classList.add("on");
+  let k = 0, iv = 0;
+  new IntersectionObserver(([e]) => { clearInterval(iv); if (e.isIntersecting && narrow()) iv = setInterval(() => { ims[k].classList.remove("on"); k = (k + 1) % ims.length; ims[k].classList.add("on"); }, 2600); }, { threshold: .4 }).observe(fig);
+});
 function tripShow(i, j) {
   tripImgs.flat().forEach(im => im.classList.remove("on"));
   tripImgs[i][j].classList.add("on");

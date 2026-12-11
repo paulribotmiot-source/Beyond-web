@@ -248,6 +248,8 @@ html.shown .hs, html.shown .nav-sash { transition-delay: .25s; }
 .trip .kw { color: transparent; -webkit-background-clip: text; background-clip: text; background-image: linear-gradient(90deg, var(--white) 0 50%, #7d7d78 50% 100%); background-size: 200% 100%; background-repeat: no-repeat; background-position: 100% 0; transition: background-position .9s var(--ease); }
 .trip .kw.lit { background-position: 0 0; }
 .trip-m { display: none; }
+.trip-m img { transition: opacity .9s var(--ease); }
+.trip-m img:not(.on) { opacity: 0; }
 .btn:hover { background: #d6d6d1; }
 .btn { transition: background .35s var(--ease); display: inline-block; margin-top: 10vh; font: 500 12px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; text-decoration: none; padding: 16px 22px; border-radius: 4px; background: var(--white); color: var(--black); }
 
