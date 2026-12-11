@@ -484,7 +484,7 @@ function startIntro() {
 
 /* A: itinerary sashes fold into one line, the word rises out of it, the line opens */
 const ROWS = [
-  ["Hokkaido", "10 to 16 Jan", "彼方"], ["Cape Town", "17 to 23 Jan", "Anderkant."], ["Seychelles", "30 Jan to 4 Feb", "Beyond."],
+  ["Hokkaido", "10 to 16 Jan", "彼方"], ["Cape Town", "17 to 23 Jan", "Anderkant."], ["Rio de Janeiro", "5 to 12 Feb", "Além."],
   ["Paris", "4 to 10 Mar", "Au-delà."], ["Maldives", "20 to 26 Mar", "Beyond."], ["Cannes", "16 to 23 May", "Au-delà."], ["Ibiza", "8 to 14 Jul", "Más allá."]
 ];
 async function introA(t) {
