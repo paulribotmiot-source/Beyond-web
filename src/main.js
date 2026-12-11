@@ -371,7 +371,7 @@ netCloud.innerHTML = Array.from({ length: NETN }, (_, i) => {
   const d = [1, 2, 3][i % 3], col = i % 8, row = (i / 8) | 0, [w0, w1] = NETW[d];
   const x = col * 12.6 + rnd(i, 1) * 6 - 1, y = row * 34 + rnd(i, 2) * 22 - 18 + (col % 2) * 10, w = w0 + rnd(i, 3) * (w1 - w0);
   const r = ((rnd(i, 4) - .5) * 5).toFixed(1);
-  return `<figure class="net-p frame" data-d="${d}" style="--x:${x.toFixed(1)}%;--y:${y.toFixed(1)}%;--w:${w.toFixed(1)}vw;--r:${r}deg"><img src="media/net2/${String(i + 1).padStart(2, "0")}.jpg" alt="" loading="lazy" decoding="async"></figure>`;
+  return `<figure class="net-p frame" data-d="${d}" data-cx="${(x + w / 2).toFixed(1)}" data-cy="${(y + 10).toFixed(1)}" style="--x:${x.toFixed(1)}%;--y:${y.toFixed(1)}%;--w:${w.toFixed(1)}vw;--r:${r}deg"><img src="media/net2/${String(i + 1).padStart(2, "0")}.jpg" alt="" loading="lazy" decoding="async"></figure>`;
 }).join("");
 const netPs = $$(".net-p");
 let pmx = 0, pmy = 0, smx = 0, smy = 0;
@@ -379,10 +379,14 @@ addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; pm
 function network(H) {
   const r = netEl.getBoundingClientRect();
   if (r.top > H || r.bottom < 0 || narrow() || reduce) return;
-  const p = clamp(-r.top / (r.height - H)) - .5;
+  const q = clamp(-r.top / (r.height - H)), p = q - .5, e = 1 - clamp(r.top / H), s = 1 - e * e * (3 - 2 * e);
   smx += (pmx - smx) * .06; smy += (pmy - smy) * .06;
-  netPs.forEach(f => { const d = +f.dataset.d; f.style.transform = `translate3d(${(smx * 26 / d).toFixed(1)}px, ${(-p * H * SPEED[d]).toFixed(1)}px, 0)`; });
-  netCloud.style.transform = `rotateY(${(smx * 4).toFixed(2)}deg) rotateX(${(-smy * 3).toFixed(2)}deg)`;
+  netPs.forEach(f => {
+    const d = +f.dataset.d, z = -(d - 1) * 380 - s * 600 + q * 1000, x = (+f.dataset.cx - 50) / 100 * innerWidth, y = (+f.dataset.cy - 50) / 100 * H;
+    f.style.transform = `translate3d(${(smx * 40 / d + x * s * .9).toFixed(1)}px, ${(-p * H * SPEED[d] + y * s * .6).toFixed(1)}px, ${z.toFixed(0)}px)`;
+    f.style.opacity = ((d === 3 ? .7 : 1) * clamp(1 - s * 1.4) * clamp((1050 - z) / 450)).toFixed(3);
+  });
+  netCloud.style.transform = `rotateY(${(smx * 9).toFixed(2)}deg) rotateX(${(-smy * 6).toFixed(2)}deg)`;
 }
 
 /* the film: pinned; as you scroll it opens to fill the screen under the nav, holds, then settles back */
@@ -624,7 +628,7 @@ const TRIPS = [
   { k: "ibiza", t: "Ibiza", w: "August 2026", tags: ["A month on the island", "Two villas", "Jet to Saint-Tropez"], p: "Two villas side by side for a month, boat days, then the jet to Saint-Tropez.", imgs: ["media/trips/ibiza-D01.jpg", "media/trips/ibiza-D02.jpg", "media/trips/ibiza-D03.jpg", "media/trips/ibiza-D04.mp4", "media/trips/ibiza-D05.jpg", "media/trips/ibiza-D06.jpg", "media/trips/ibiza-D07.jpg", "media/trips/ibiza-D08.mp4", "media/trips/ibiza-D09.jpg", "media/trips/ibiza-D10.jpg", "media/trips/ibiza-D11.jpg", "media/trips/ibiza-D12.mp4", "media/trips/ibiza-D13.jpg"] },
   { k: "sttropez", t: "Saint-Tropez", w: "Summer 2026", tags: ["Villa", "Yacht", "Beach clubs"], p: "Straight from Ibiza by jet. Days on the water, nights in the old port.", imgs: ["media/trips/sttropez-D01.jpg", "media/trips/sttropez-D02.jpg", "media/trips/sttropez-D03.jpg", "media/trips/sttropez-D04.jpg", "media/trips/sttropez-D05.jpg", "media/trips/sttropez-D06.mp4", "media/trips/sttropez-D07.jpg", "media/trips/sttropez-D08.jpg", "media/trips/sttropez-D09.jpg", "media/trips/sttropez-D10.jpg"] },
   { k: "monaco", t: "Monaco Grand Prix", w: "June 2026", tags: ["28 people", "Villa on Cap Martin", "72 m yacht", "1,100 at our party"], p: "A villa on Cap Martin and a 72 m yacht for the race. One day the circuit was ours, in F3 cars. 1,100 people came to our party.", imgs: ["media/trips/monaco-D01.jpg", "media/trips/monaco-D02.jpg", "media/trips/monaco-D03.jpg", "media/trips/monaco-D04.jpg", "media/trips/monaco-D05.jpg", "media/trips/monaco-D06.jpg", "media/trips/monaco-D07.jpg", "media/trips/monaco-D08.mp4", "media/trips/monaco-D09.jpg", "media/trips/monaco-D10.jpg", "media/trips/monaco-D11.jpg", "media/trips/monaco-D12.jpg", "media/trips/monaco-D13.jpg"] },
-  { k: "morocco", t: "Morocco", w: "May 2026", tags: ["16 members", "A private palace", "4 days, 5 parties"], p: "Sixteen members in a palace we had to ourselves. Four days, five parties and a DJ set from a hot air balloon.", imgs: ["media/trips/morocco-D01.jpg", "media/trips/morocco-D02.mp4", "media/trips/morocco-D03.jpg", "media/trips/morocco-D04.mp4", "media/trips/morocco-D05.mp4", "media/trips/morocco-D06.mp4", "media/trips/morocco-D07.jpg", "media/trips/morocco-D08.mp4", "media/trips/morocco-D09.mp4"] },
+  { k: "morocco", t: "Morocco", w: "May 2026", tags: ["16 members", "A private palace", "4 days, 5 parties"], p: "Sixteen members in a palace we had to ourselves. Four days, five parties and a DJ set from a hot air balloon.", imgs: ["media/trips/morocco-D01.jpg", "media/trips/morocco-D06.mp4", "media/trips/morocco-D03.jpg", "media/trips/morocco-D04.mp4", "media/trips/morocco-D05.mp4", "media/trips/morocco-D07.jpg", "media/trips/morocco-D08.mp4", "media/trips/morocco-D09.mp4"] },
   { k: "cannes", t: "Cannes Film Festival", w: "May 2026", tags: ["24 people", "7 nights", "Villa with three pools", "500+ at our party"], p: "A week in a villa above the bay during the festival, a yacht on the water, and our first party in Cannes for more than 500 people.", imgs: ["media/trips/cannes-D01.mp4", "media/trips/cannes-D02.jpg", "media/trips/cannes-D03.jpg", "media/trips/cannes-D04.jpg", "media/trips/cannes-D05.jpg", "media/trips/cannes-D06.jpg", "media/trips/cannes-D07.jpg", "media/trips/cannes-D08.jpg", "media/trips/cannes-D09.jpg", "media/trips/cannes-L11.jpg"] },
   { k: "raja", t: "Raja Ampat", w: "2026", tags: ["Indonesia", "Private sailing boat", "7 days"], p: "A week on a private sailing boat between the islands, swimming off the deck every morning.", imgs: ["media/trips/raja-D01.jpg", "media/trips/raja-D02.mp4", "media/trips/raja-D03.jpg", "media/trips/raja-D04.jpg", "media/trips/raja-D05.jpg", "media/trips/raja-D06.mp4", "media/trips/raja-D07.jpg", "media/trips/raja-L16.jpg"] },
   { k: "coachella", t: "Coachella", w: "April 2026", tags: ["31 members", "Villa in the valley", "Private jet", "Tour bus through LA"], p: "Thirty-one members in a villa in the Coachella Valley. In by private jet, then a tour bus through LA.", imgs: ["media/trips/coachella-D01.jpg", "media/trips/coachella-D02.jpg", "media/trips/coachella-D03.jpg", "media/trips/coachella-D04.jpg", "media/trips/coachella-D05.jpg", "media/trips/coachella-D06.mp4", "media/trips/coachella-D07.jpg", "media/trips/coachella-D08.jpg", "media/trips/coachella-D09.mp4", "media/trips/coachella-D10.jpg"] },
