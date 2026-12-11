@@ -378,7 +378,7 @@ const NETN = 72, NETW = { 1: [9.5, 12.5], 2: [7, 9.2], 3: [5, 6.6] };
 const rnd = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
 netCloud.innerHTML = Array.from({ length: NETN }, (_, i) => {
   const d = [1, 2, 3][i % 3], col = i % 12, row = (i / 12) | 0, [w0, w1] = NETW[d];
-  const x = col * 8.4 + rnd(i, 1) * 5 - 1, y = -14 + (row + rnd(i, 2) * .7 + (col % 2) * .3) / 6 * (112 + SPEED[d] * 100), w = w0 + rnd(i, 3) * (w1 - w0);
+  const x = col * 8.4 + rnd(i, 1) * 5 - 1, y = 7 + (row + rnd(i, 2) * .7 + (col % 2) * .3) / 6 * (100 + SPEED[d] * 100), w = w0 + rnd(i, 3) * (w1 - w0);
   const r = ((rnd(i, 4) - .5) * 5).toFixed(1);
   return `<figure class="net-p frame" data-d="${d}" data-cx="${(x + w / 2).toFixed(1)}" data-cy="${(y + 10).toFixed(1)}" style="--x:${x.toFixed(1)}%;--y:${y.toFixed(1)}%;--w:${w.toFixed(1)}vw;--r:${r}deg"><img src="media/net2/${String(i + 1).padStart(2, "0")}.jpg" alt="" loading="lazy" decoding="async"></figure>`;
 }).join("");
