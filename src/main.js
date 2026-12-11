@@ -879,7 +879,7 @@ $$(".apply, .btn").forEach(a => {
 /* 07: a card opens only when we have been there before, in the same viewer as the past trips */
 const calPause = $(".cal-pause"), calMarq = $(".cal .marq");
 calPause.addEventListener("click", () => { const p = calMarq.classList.toggle("paused"); calPause.setAttribute("aria-pressed", String(p)); calPause.setAttribute("aria-label", p ? "Play the calendar" : "Pause the calendar"); });
-const BEEN = { "Cape Town": "capetown25", "Cape Town and safari": "capetown", "Beyond ski trip": "alps26", "Maldives yacht trip": "maldives", "Coachella": "coachella", "Raja Ampat": "raja", "Cannes Film Festival": "cannes", "Monaco Grand Prix": "monaco", "Ibiza": "ibiza", "St. Tropez": "sttropez" };
+const BEEN = { "Cape Town": "capetown25", "Cape Town and safari": "capetown", "Beyond ski trip": "alps26", "Maldives yacht trip": "maldives", "Coachella": "coachella", "Raja Ampat": "raja", "Cannes Film Festival": "cannes", "Monaco Grand Prix": "monaco", "Ibiza": "ibiza", "St. Tropez": "sttropez", "Kenya": "kenya" };
 $$(".cal-card").forEach(c => {
   const i = TRIPS.findIndex(d => d.k === BEEN[c.dataset.t]);
   if (i < 0) { c.disabled = true; return; }
