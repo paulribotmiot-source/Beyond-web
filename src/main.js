@@ -214,6 +214,10 @@ const park = v => {
   const b = v.buffered; if (v.duration && b.length && b.end(b.length - 1) >= v.duration - .1) return;
   parked.set(v, { src, t: v.currentTime }); v.pause(); v.removeAttribute("src"); v.load();
 };
+/* a video starts loading only once the page has held still for a moment, so a fast scroll past it leaves the bandwidth to the photos */
+let lastScroll = 0;
+addEventListener("scroll", () => (lastScroll = performance.now()), { passive: true });
+const whenSettled = (ok, fn) => { const t = () => { if (!ok()) return; performance.now() - lastScroll > 450 ? fn() : setTimeout(t, 200); }; t(); };
 const unpark = v => {
   const o = parked.get(v); if (!o) return; parked.delete(v);
   v.addEventListener("loadedmetadata", () => { v.currentTime = o.t; }, { once: true }); v.src = o.src;
@@ -223,7 +227,9 @@ const unpark = v => {
 /* ---------- hero video ---------- */
 const video = $(".hero-video");
 const portrait = narrow() && innerHeight > innerWidth;
-const sources = portrait ? ["media/hero-loop-portrait.mp4", "media/hero-loop-960.mp4"] : innerWidth < 1100 ? ["media/hero-loop-960.mp4", "media/hero-loop.mp4"] : ["media/hero-loop.mp4", "media/hero-loop-960.mp4"];
+/* connections the browser rates as 3G or slower, or data saver, get the lighter film cuts so photos aren't starved */
+const conn = navigator.connection || {}, slowNet = conn.saveData || /2g|3g/.test(conn.effectiveType || "");
+const sources = portrait ? ["media/hero-loop-portrait.mp4", "media/hero-loop-960.mp4"] : innerWidth < 1100 || slowNet ? ["media/hero-loop-960.mp4", "media/hero-loop.mp4"] : ["media/hero-loop.mp4", "media/hero-loop-960.mp4"];
 let si = 0;
 const tryVideo = () => {
   if (si >= sources.length) { video.removeAttribute("src"); video.style.backgroundImage = "url(media/hero-fallback.jpg)"; video.removeAttribute("poster"); return; }
@@ -302,13 +308,24 @@ $$(".acc-h").forEach(btn => btn.addEventListener("click", () => {
 /* img[data-src] in the schedule strip and the app phone load once their section is a screen and a half away */
 const deferIO = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; $$("img[data-src]", e.target).forEach(i => { i.loading = "eager"; i.src = i.dataset.src; i.removeAttribute("data-src"); }); deferIO.unobserve(e.target); }), { rootMargin: "150% 0px" });
 [...new Set($$("img[data-src]").map(i => i.closest("section")))].forEach(sec => deferIO.observe(sec));
+/* photos within a screen and a half of the view load first, at high priority; once the page is idle the rest follow in page order, four at a time at low priority (not on data-saver or 2G) */
+const warmImg = (i, pr) => { if (!i.offsetParent || i.dataset.warm) return false; i.dataset.warm = "1"; i.fetchPriority = pr; if (i.dataset.src) { i.src = i.dataset.src; i.removeAttribute("data-src"); } i.loading = "eager"; return true; };
+const nearIO = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; warmImg(e.target, "high"); nearIO.unobserve(e.target); }), { rootMargin: "150% 0px" });
+addEventListener("DOMContentLoaded", () => $$("img").forEach(i => nearIO.observe(i)));
+addEventListener("load", () => {
+  if (conn.saveData || /2g/.test(conn.effectiveType || "")) return;
+  setTimeout(() => {
+    const q = $$("img").filter(i => i.offsetParent && !i.dataset.warm && (i.dataset.src || !i.complete));
+    const next = () => { let i; while ((i = q.shift()) && (i.dataset.warm || (i.complete && !i.dataset.src))); if (!i) return; i.addEventListener("load", next, { once: true }); i.addEventListener("error", next, { once: true }); warmImg(i, "low"); };
+    for (let k = 0; k < 4; k++) next();
+  }, 800);
+});
 const whoEl = $(".who"), whoCopy = $(".who-copy"), whoImg = $(".who-reel");
-/* the reel starts buffering a screen early; phones get the 480px cut */
+/* the reel loads once it is in view and the scroll has settled, and unloads a screen past; phones and slower connections get the 480px cut */
 let whoVis = false;
-const whoSet = () => { if (whoImg.src) return; whoImg.preload = "auto"; whoImg.src = narrow() ? "media/who-reel-480.mp4" : "media/who-reel.mp4"; };
-let whoNearF = false;
-new IntersectionObserver(([e]) => { whoNearF = e.isIntersecting; if (whoNearF) parked.has(whoImg) ? unpark(whoImg) : whoSet(); else park(whoImg); }, { rootMargin: "120% 0px" }).observe(whoImg);
-new IntersectionObserver(([e]) => { whoVis = e.isIntersecting; if (whoVis && !reduce) { whoSet(); whoImg.play().catch(() => {}); } else whoImg.pause(); }, { threshold: .2 }).observe(whoImg);
+const whoSet = () => { if (whoImg.src) return; whoImg.preload = "auto"; whoImg.src = narrow() || slowNet ? "media/who-reel-480.mp4" : "media/who-reel.mp4"; };
+new IntersectionObserver(([e]) => { if (!e.isIntersecting) park(whoImg); }, { rootMargin: "120% 0px" }).observe(whoImg);
+new IntersectionObserver(([e]) => { whoVis = e.isIntersecting; if (whoVis && !reduce) whenSettled(() => whoVis, () => { if (parked.has(whoImg)) unpark(whoImg); else { whoSet(); whoImg.play().catch(() => {}); } }); else whoImg.pause(); }, { threshold: .2 }).observe(whoImg);
 const tripsEl = $(".trips"), trips = $$(".trip"), ts = $(".ts"), tPhoto = $(".trips-photo");
 const TSETS = trips.map(r => JSON.parse(r.dataset.set));
 const tripImgs = TSETS.map(set => set.map(d => { const im = document.createElement("img"); im.src = vsrc(d.img, 1400); im.alt = ""; im.loading = "lazy"; tPhoto.insertBefore(im, ts); return im; }));
@@ -317,7 +334,7 @@ let tripOn = -1, tripSub = 0, tripT = 0;
 trips.forEach((r, i) => {
   const fig = $(".trip-m", r), ims = [$("img", fig)];
   if (TSETS[i].length < 2 || reduce) return;
-  TSETS[i].slice(1).forEach(d => { const im = document.createElement("img"); im.src = vsrc(d.img, 1400); im.alt = ""; im.loading = "lazy"; fig.appendChild(im); ims.push(im); });
+  TSETS[i].slice(1).forEach(d => { const im = document.createElement("img"); im.src = vsrc(d.img, 700); im.alt = ""; im.loading = "lazy"; fig.appendChild(im); ims.push(im); });
   ims[0].classList.add("on");
   let k = 0, iv = 0;
   new IntersectionObserver(([e]) => { clearInterval(iv); if (e.isIntersecting && narrow()) iv = setInterval(() => { ims[k].classList.remove("on"); k = (k + 1) % ims.length; ims[k].classList.add("on"); }, 2600); }, { threshold: .4 }).observe(fig);
@@ -380,7 +397,7 @@ netCloud.innerHTML = Array.from({ length: NETN }, (_, i) => {
   const d = [1, 2, 3][i % 3], col = i % 12, row = (i / 12) | 0, [w0, w1] = NETW[d];
   const x = col * 8.4 + rnd(i, 1) * 5 - 1, y = 7 + (row + rnd(i, 2) * .7 + (col % 2) * .3) / 6 * (100 + SPEED[d] * 100), w = w0 + rnd(i, 3) * (w1 - w0);
   const r = ((rnd(i, 4) - .5) * 5).toFixed(1);
-  return `<figure class="net-p frame" data-d="${d}" data-cx="${(x + w / 2).toFixed(1)}" data-cy="${(y + 10).toFixed(1)}" style="--x:${x.toFixed(1)}%;--y:${y.toFixed(1)}%;--w:${w.toFixed(1)}vw;--r:${r}deg"><img src="media/net2/${String(i + 1).padStart(2, "0")}.jpg" alt="" loading="lazy" decoding="async"></figure>`;
+  return `<figure class="net-p frame" data-d="${d}" data-cx="${(x + w / 2).toFixed(1)}" data-cy="${(y + 10).toFixed(1)}" style="--x:${x.toFixed(1)}%;--y:${y.toFixed(1)}%;--w:${w.toFixed(1)}vw;--r:${r}deg"><img src="media/net2/${String(i + 1).padStart(2, "0")}.webp" alt="" loading="lazy" decoding="async"></figure>`;
 }).join("");
 const netPs = $$(".net-p");
 let pmx = 0, pmy = 0, smx = 0, smy = 0;
@@ -405,12 +422,13 @@ let FR = null, filmHold = false, vslLive = false, vslT = 0;
 function vslPreview(on) {
   if (on === vslLive || reduce) return;
   vslLive = on; clearTimeout(vslT);
-  if (on) {
-    if (!filmVsl.src) { filmVsl.src = "media/vsl.mp4#t=" + VSL_AT; }
+  if (on) whenSettled(() => vslLive, () => {
+    if (!filmVsl.getAttribute("src")) filmVsl.src = "media/vsl.mp4#t=" + VSL_AT;
     filmVsl.play().then(() => { if (vslLive) filmVsl.classList.add("live"); }).catch(() => {});
-  } else {
+  });
+  else {
     filmVsl.classList.remove("live");
-    vslT = setTimeout(() => filmVsl.pause(), 1100);
+    vslT = setTimeout(() => { filmVsl.pause(); filmVsl.removeAttribute("src"); filmVsl.load(); }, 1100);
   }
 }
 function measureFilm() {
@@ -423,7 +441,7 @@ function measureFilm() {
 function filmScroll(H) {
   if (!FR) measureFilm();
   const r = filmPin.parentElement.getBoundingClientRect();
-  if (r.top > H || r.bottom < 0) return;
+  if (r.top > H || r.bottom < 0) { vslPreview(false); return; }
   const p = clamp(-r.top / (r.height - H));
   const soft = x => (1 - Math.cos(Math.PI * x)) / 2;
   const k = reduce ? 0 : soft(clamp((p - .05) / .33)) * (1 - soft(clamp((p - .66) / .3)));
@@ -838,7 +856,7 @@ const wTrack = $(".words-track"), wMarq = wTrack.parentElement;
 wTrack.innerHTML = WORDS.map(d => `<figure class="mq" data-v="${d.v}"><button class="mq-v frame" type="button" aria-label="Play: ${esc(d.who || "Member")}, ${esc(d.w)}"><video muted playsinline loop preload="none" poster="media/words/${d.v}.jpg" src="media/words/${d.v}.mp4"></video><span class="mq-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6.5v11l9-5.5z"/></svg></span><span class="mq-bar" aria-hidden="true"><i></i></span></button><blockquote>&ldquo;${esc(d.q)}&rdquo;</blockquote><figcaption class="sx q-sash"><span class="cd" data-l="BEY"></span><span class="two"><span>${esc(d.who || "Member")}</span><span>${esc(d.w)}</span></span><span class="cd" data-l="OND"></span></figcaption></figure>`).join("");
 let mqOn = null;
 const mqStop = () => { if (!mqOn) return; const v = $("video", mqOn); v.muted = true; v.loop = true; mqOn.classList.toggle("live", false); mqOn = null; wMarq.classList.toggle("paused", false); };
-const mqIO = new IntersectionObserver(es => es.forEach(e => { const v = $("video", e.target); if (e.isIntersecting && !reduce) v.play().catch(() => {}); else if (e.target !== mqOn) v.pause(); }), { rootMargin: "0px 120px" });
+const mqIO = new IntersectionObserver(es => es.forEach(e => { const v = $("video", e.target), f = e.target; f.dataset.vis = e.isIntersecting ? "1" : ""; if (e.isIntersecting && !reduce) whenSettled(() => f.dataset.vis, () => v.play().catch(() => {})); else if (f !== mqOn) v.pause(); }), { rootMargin: "0px 120px" });
 wTrack.addEventListener("click", e => {
   const b = e.target.closest(".mq-v"); if (!b) return;
   const f = b.parentElement, v = $("video", f);
@@ -903,7 +921,7 @@ $(".cal .marq-track").addEventListener("click", e => { const c = e.target.closes
 
 /* 08: rows swap the photo, the sash types the row in */
 const concEl = $(".conc"), concRows = $$(".conc-row"), concSash = $(".conc-sash"), concPhoto = $(".conc-photo");
-const concSets = concRows.map(r => r.dataset.imgs.split(",").map(src => { const f = document.createElement("div"); f.className = "conc-f"; f.innerHTML = src === "code" ? `<span class="conc-code" data-w="${r.dataset.s.toUpperCase()}"></span>` : `<img src="${vsrc(src, 1400)}" alt="" loading="lazy">`; if (src === "code") f.classList.add("conc-blank"); concPhoto.insertBefore(f, concSash); return f; }));
+const concSets = concRows.map(r => r.dataset.imgs.split(",").map(src => { const f = document.createElement("div"); f.className = "conc-f"; f.innerHTML = src === "code" ? `<span class="conc-code" data-w="${r.dataset.s.toUpperCase()}"></span>` : `<img src="${vsrc(src, narrow() ? 700 : 1400)}" alt="" loading="lazy">`; if (src === "code") f.classList.add("conc-blank"); concPhoto.insertBefore(f, concSash); return f; }));
 let concOn = -1, concT = 0, concScroll = -1;
 function concShow(i, j) {
   concSets.flat().forEach(f => f.classList.remove("on"));
