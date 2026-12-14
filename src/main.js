@@ -18,7 +18,7 @@ const isVid = src => src.endsWith(".mp4");
 
 /* ---------- variants (review only) ---------- */
 const H1S = [
-  "A luxury travel community for founders, entrepreneurs and creators.",
+  "A Luxury Lifestyle Community for Founders, Entrepreneurs, and Creators",
   "Money-can't-buy experiences for young founders.",
   "For successful founders who want more out of life."
 ];
@@ -96,8 +96,8 @@ const sashHTML = ({ place, line, local }) =>
   `<span class="w">Beyond.</span><span class="cd" data-l="BEY"></span>` +
   (place ? `<span class="two swap"><span>${esc(place)}</span><span>${esc(line)}</span></span><span class="cd" data-l="OND"></span>` : "") +
   (local ? `<span class="w l swap">${esc(local)}</span>` : "");
-const CLUB = { place: "Members club", line: "Est. 2025", local: "Au-delà." };
-const L_FR = "Au-delà.", L_ZA = "Anderkant.", L_ES = "Más allá.";
+const CLUB = { place: "Members club", line: "Est. 2025", local: "Beyond." };
+const L_FR = "Beyond.", L_ZA = "Beyond.", L_ES = "Beyond.";
 const CUTS = [
   { t: 0, place: "Cannes", line: "2026", local: L_FR },
   { t: 5.68, place: "Monaco", line: "2026", local: L_FR },
@@ -397,7 +397,7 @@ netCloud.innerHTML = Array.from({ length: NETN }, (_, i) => {
   const d = [1, 2, 3][i % 3], col = i % 12, row = (i / 12) | 0, [w0, w1] = NETW[d];
   const x = col * 8.4 + rnd(i, 1) * 5 - 1, y = 7 + (row + rnd(i, 2) * .7 + (col % 2) * .3) / 6 * (100 + SPEED[d] * 100), w = w0 + rnd(i, 3) * (w1 - w0);
   const r = ((rnd(i, 4) - .5) * 5).toFixed(1);
-  return `<figure class="net-p frame" data-d="${d}" data-cx="${(x + w / 2).toFixed(1)}" data-cy="${(y + 10).toFixed(1)}" style="--x:${x.toFixed(1)}%;--y:${y.toFixed(1)}%;--w:${w.toFixed(1)}vw;--r:${r}deg"><img src="media/net2/${String(i + 1).padStart(2, "0")}.webp" alt="" loading="lazy" decoding="async"></figure>`;
+  return `<figure class="net-p frame" data-d="${d}" data-cx="${(x + w / 2).toFixed(1)}" data-cy="${(y + 10).toFixed(1)}" style="--x:${x.toFixed(1)}%;--y:${y.toFixed(1)}%;--w:${w.toFixed(1)}vw;--r:${r}deg"><img src="media/net2/${String(i + 1).padStart(2, "0")}.webp?2" alt="" loading="lazy" decoding="async"></figure>`;
 }).join("");
 const netPs = $$(".net-p");
 let pmx = 0, pmy = 0, smx = 0, smy = 0;
@@ -515,8 +515,8 @@ function startIntro() {
 
 /* A: itinerary sashes fold into one line, the word rises out of it, the line opens */
 const ROWS = [
-  ["Hokkaido", "10 to 16 Jan", "彼方"], ["Cape Town", "17 to 23 Jan", "Anderkant."], ["Rio de Janeiro", "5 to 12 Feb", "Além."],
-  ["Paris", "4 to 10 Mar", "Au-delà."], ["Maldives", "20 to 26 Mar", "Beyond."], ["Cannes", "16 to 23 May", "Au-delà."], ["Ibiza", "8 to 14 Jul", "Más allá."]
+  ["Hokkaido", "10 to 16 Jan", "Beyond."], ["Cape Town", "17 to 23 Jan", "Beyond."], ["Rio de Janeiro", "5 to 12 Feb", "Beyond."],
+  ["Paris", "4 to 10 Mar", "Beyond."], ["Maldives", "20 to 26 Mar", "Beyond."], ["Cannes", "16 to 23 May", "Beyond."], ["Ibiza", "8 to 14 Jul", "Beyond."]
 ];
 async function introA(t) {
   const { W, H } = G, rw = narrow() ? W * .9 : Math.min(W * .44, 640), seamY = G.y0 + G.base * G.c;
@@ -650,7 +650,7 @@ const im = (k, n, dir = "trips") => Array.from({ length: n }, (_, i) => `media/$
 const TRIPS = [
   { k: "egypt", t: "Egypt", w: "October 2026", tags: ["Red Sea yacht", "Luxor", "Villa facing the pyramids"], p: "A yacht on the Red Sea, the temple at Luxor with no one else in it, then a villa facing the pyramids of Giza.", imgs: ["media/trips/egypt-D01.jpg", "media/trips/egypt-D02.jpg", "media/trips/egypt-D03.jpg", "media/trips/egypt-D04.mp4", "media/trips/egypt-D05.jpg", "media/trips/egypt-D06.jpg", "media/trips/egypt-D07.mp4", "media/trips/egypt-D08.jpg", "media/trips/egypt-D09.mp4", "media/trips/egypt-D10.jpg", "media/trips/egypt-L05.jpg"] },
   { k: "iceland", t: "Iceland", w: "October 2026", tags: ["Helicopter", "Snowmobiles on the glacier", "Land Rover Defenders"], p: "Defenders through the rivers, snowmobiles on the glacier and a helicopter into the highlands.", imgs: ["media/trips/iceland-D01.jpg", "media/trips/iceland-D06.mp4", "media/trips/iceland-D03.jpg", "media/trips/iceland-D04.mp4", "media/trips/iceland-D05.jpg", "media/trips/iceland-D02.mp4", "media/trips/iceland-D07.jpg", "media/trips/iceland-D08.mp4", "media/trips/iceland-D09.jpg", "media/trips/iceland-D10.mp4"] },
-  { k: "croatia", t: "Croatia", w: "September 2026", tags: ["20 members", "12-bedroom superyacht", "Vis"], p: "Twenty members on a 12-bedroom superyacht, island to island down the coast to Vis.", imgs: ["media/trips/croatia-1.jpg", "media/trips/croatia-D01.jpg", "media/trips/croatia-D02.jpg", "media/trips/croatia-D03.jpg", "media/trips/croatia-D04.jpg", "media/trips/croatia-D05.jpg", "media/trips/croatia-D06.jpg", "media/trips/croatia-D07.jpg"] },
+  { k: "croatia", t: "Croatia", w: "September 2026", tags: ["20 members", "12-bedroom superyacht", "Vis"], p: "Twenty members on a 12-bedroom superyacht, island to island down the coast to Vis.", imgs: ["media/trips/croatia-0.jpg", "media/trips/croatia-1.jpg", "media/trips/croatia-D01.jpg", "media/trips/croatia-D02.jpg", "media/trips/croatia-D03.jpg", "media/trips/croatia-D04.jpg", "media/trips/croatia-D05.jpg", "media/trips/croatia-D06.jpg", "media/trips/croatia-D07.jpg"] },
   { k: "botswana", t: "Safari week", w: "September 2026", tags: ["South Africa", "Botswana", "Helicopter paintball"], p: "A refuge with lions in South Africa, paintball from helicopters, then across the border for a safari in Botswana.", imgs: ["media/trips/botswana-D01.jpg", "media/trips/botswana-D02.jpg", "media/trips/botswana-D03.jpg", "media/trips/botswana-D04.mp4", "media/trips/botswana-D05.jpg", "media/trips/botswana-D06.mp4", "media/trips/botswana-D07.jpg", "media/trips/botswana-D08.mp4", "media/trips/botswana-D09.jpg", "media/trips/botswana-D10.mp4", "media/trips/botswana-D11.jpg", "media/trips/botswana-D12.mp4"] },
   { k: "ibiza", t: "Ibiza", w: "August 2026", tags: ["A month on the island", "Two villas", "Jet to Saint-Tropez"], p: "Two villas side by side for a month, boat days, then the jet to Saint-Tropez.", imgs: ["media/trips/ibiza-D01.jpg", "media/trips/ibiza-D02.jpg", "media/trips/ibiza-D03.jpg", "media/trips/ibiza-D04.mp4", "media/trips/ibiza-D05.jpg", "media/trips/ibiza-D06.jpg", "media/trips/ibiza-D07.jpg", "media/trips/ibiza-D08.mp4", "media/trips/ibiza-D09.jpg", "media/trips/ibiza-D10.jpg", "media/trips/ibiza-D11.jpg", "media/trips/ibiza-D12.mp4", "media/trips/ibiza-D13.jpg"] },
   { k: "sttropez", t: "Saint-Tropez", w: "Summer 2026", tags: ["Villa", "Yacht", "Beach clubs"], p: "Straight from Ibiza by jet. Days on the water, nights in the old port.", imgs: ["media/trips/sttropez-D01.jpg", "media/trips/sttropez-D02.jpg", "media/trips/sttropez-D03.jpg", "media/trips/sttropez-D04.jpg", "media/trips/sttropez-D05.jpg", "media/trips/sttropez-D06.mp4", "media/trips/sttropez-D07.jpg", "media/trips/sttropez-D08.jpg", "media/trips/sttropez-D09.jpg", "media/trips/sttropez-D10.jpg"] },
@@ -844,9 +844,9 @@ let rz;
 addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(measure, 120); });
 /* 06: members on camera. Muted previews play in view; a tap plays one with sound */
 const WORDS = [
-  { v: "ct", q: "The difference with an experience is it actually bonds you. It's a whole week, a whole experience.", w: "Cape Town" },
+  { v: "ct-long", q: "The difference with an experience is it actually bonds you. It's a whole week, a whole experience.", w: "Cape Town" },
   { v: "ra1", q: "Coachella was so fun, but nothing beats doing something like this. I feel like this has been life-changing.", w: "Raja Ampat" },
-  { v: "ib", q: "I joined Beyond in October of 2025. This is my fourth trip.", who: "Lewis", w: "Ibiza" },
+  { v: "ib-long", q: "I joined Beyond in October of 2025. This is my fourth trip.", who: "Lewis", w: "Ibiza" },
   { v: "co", q: "The sunset was insane. The best sunset I've ever seen in my life.", w: "Coachella" },
   { v: "al2", q: "That's the thing I love the most about Beyond, is that you put the effort into picking the best trips and the best excursions.", w: "French Alps" },
   { v: "sw", q: "This has been the best day ever, but it just keeps building up.", w: "Safari week" },
@@ -921,13 +921,17 @@ $(".cal .marq-track").addEventListener("click", e => { const c = e.target.closes
 
 /* 08: rows swap the photo, the sash types the row in */
 const concEl = $(".conc"), concRows = $$(".conc-row"), concSash = $(".conc-sash"), concPhoto = $(".conc-photo");
-const concSets = concRows.map(r => r.dataset.imgs.split(",").map(src => { const f = document.createElement("div"); f.className = "conc-f"; f.innerHTML = src === "code" ? `<span class="conc-code" data-w="${r.dataset.s.toUpperCase()}"></span>` : `<img src="${vsrc(src, narrow() ? 700 : 1400)}" alt="" loading="lazy">`; if (src === "code") f.classList.add("conc-blank"); concPhoto.insertBefore(f, concSash); return f; }));
-let concOn = -1, concT = 0, concScroll = -1;
+const concSets = concRows.map(r => r.dataset.imgs.split(",").map(src => { const f = document.createElement("div"); f.className = "conc-f"; f.innerHTML = src === "code" ? `<span class="conc-code" data-w="${r.dataset.s.toUpperCase()}"></span>` : src.endsWith(".mp4") ? `<video muted playsinline loop preload="none" poster="${src.replace(".mp4", ".webp")}" data-src="${src}" aria-hidden="true"></video>` : `<img src="${vsrc(src, narrow() ? 700 : 1400)}" alt="" loading="lazy">`; if (src === "code") f.classList.add("conc-blank"); concPhoto.insertBefore(f, concSash); return f; }));
+let concOn = -1, concT = 0, concScroll = -1, concSeen = false;
+const concVids = $$("video", concPhoto);
+function concPlay() { concVids.forEach(v => { if (concSeen && !reduce && v.parentNode.classList.contains("on")) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause(); }); }
+new IntersectionObserver(([e]) => { concSeen = e.isIntersecting; concPlay(); }).observe(concEl);
 function concShow(i, j) {
   concSets.flat().forEach(f => f.classList.remove("on"));
   concSets[i][j].classList.add("on");
   clearTimeout(concT);
   if (concSets[i].length > 1 && !reduce) concT = setTimeout(() => { if (concOn === i) concShow(i, (j + 1) % concSets[i].length); }, 2600);
+  concPlay();
 }
 function setConc(i) {
   if (i === concOn) return; concOn = i;

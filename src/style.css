@@ -244,6 +244,7 @@ html.shown .hs, html.shown .nav-sash { transition-delay: .25s; }
 .trip-n { font: 500 11px/1 var(--sans); letter-spacing: .14em; padding-top: 1.1em; }
 .trip h3 { margin: 0; font: 400 clamp(28px, 2.9vw, 44px)/1.08 var(--serif); letter-spacing: -.015em; }
 .trip p { grid-column: 2; margin: 14px 0 0; font-size: 15px; max-width: 40ch; color: #7d7d78; }
+.trip p + p { margin-top: 10px; }
 /* keywords wipe from the body gray to white, in reading order, as the paragraph scrolls up */
 .trip .kw { color: transparent; -webkit-background-clip: text; background-clip: text; background-image: linear-gradient(90deg, var(--white) 0 50%, #7d7d78 50% 100%); background-size: 200% 100%; background-repeat: no-repeat; background-position: 100% 0; transition: background-position .9s var(--ease); }
 .trip .kw.lit { background-position: 0 0; }
@@ -457,7 +458,7 @@ html.tv-lock { overflow: hidden; }
 .conc { align-items: start; }
 .conc-f { position: absolute; inset: 0; opacity: 0; transform: scale(1.04); transition: opacity .7s var(--ease), transform 1.4s var(--ease); }
 .conc-f.on { opacity: 1; transform: none; }
-.conc-f img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.conc-f img, .conc-f video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .conc-blank { background: var(--black); display: grid; place-items: center; color: var(--white); }
 .conc-code { width: 72%; display: block; }
 .conc-code svg { width: 100%; height: auto; display: block; }
