@@ -269,11 +269,12 @@ function measure() {
 }
 const mix = (A, B, t) => [lerp(A[0], B[0], t), lerp(A[1], B[1], t), Math.exp(lerp(Math.log(A[2]), Math.log(B[2]), t))];
 const put = (el, [x, y, k]) => { el.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${k})`; };
-let q = 1, pop = 0, rise = 0, sep = 0;
+let q = 1, pop = 0, rise = 0, sep = 0, msy = 0;
 function render() {
   if (!G) return;
-  const sy = lenis.animatedScroll ?? scrollY;
-  const p = clamp(sy / (G.H * .72)), e = inOut(p), eq = expoInOut(q);
+  const sy = lenis.animatedScroll ?? scrollY, nw = narrow();
+  msy = nw && !reduce && Math.abs(sy - msy) > .5 ? msy + (sy - msy) * .32 : sy;
+  const p = clamp(msy / (G.H * (nw ? .42 : .72))), e = inOut(p), eq = expoInOut(q);
   const b = mix(mix(G.center.b, G.corner.b, eq), G.nav.b, e);
   const o = mix(mix(G.center.o, G.corner.o, eq), G.nav.o, e);
   if (pop) { b[2] *= 1 + .05 * pop; o[2] *= 1 + .05 * pop; }
@@ -369,6 +370,13 @@ function sections() {
     setTrip(best);
   }
   if (r.top < H && r.bottom > 0) kwPaint(H);
+  if (concRun) {
+    const rr = concRun.getBoundingClientRect();
+    if (rr.top < H && rr.bottom > 0) {
+      const i = Math.min(concRows.length - 1, Math.floor(clamp(-rr.top / (rr.height - H)) * concRows.length));
+      if (i !== concScroll) { concScroll = i; setConc(i); }
+    }
+  }
   r = concEl.getBoundingClientRect();
   if (r.top < H && r.bottom > 0 && !narrow()) {
     let best = 0, bd = Infinity;
@@ -393,11 +401,33 @@ netCloud.innerHTML = Array.from({ length: NETN }, (_, i) => {
   const r = ((rnd(i, 4) - .5) * 5).toFixed(1);
   return `<figure class="net-p frame" data-d="${d}" data-cx="${(x + w / 2).toFixed(1)}" data-cy="${(y + 10).toFixed(1)}" style="--x:${x.toFixed(1)}%;--y:${y.toFixed(1)}%;--w:${w.toFixed(1)}vw;--r:${r}deg"><img src="media/net2/${String(i + 1).padStart(2, "0")}.webp?2" alt="" loading="lazy" decoding="async"></figure>`;
 }).join("");
-const netPs = $$(".net-p");
+const netPs = $$(".net-p"), netRows = [];
+/* phones: three rows of 16 photos; as you scroll they slide past, the middle row the other way */
+function netLayout() {
+  if (narrow() === netRows.length > 0) return;
+  if (narrow()) {
+    for (let k = 0; k < 3; k++) { const row = document.createElement("div"); row.className = "net-row"; netPs.filter((_, i) => i % 3 === k && i < 48).forEach(f => row.appendChild(f)); netCloud.appendChild(row); netRows.push(row); }
+    netPs.slice(48).forEach(f => (f.hidden = true));
+  } else {
+    netPs.forEach(f => { f.hidden = false; netCloud.appendChild(f); }); netRows.splice(0).forEach(r => r.remove());
+  }
+}
+netLayout();
 let pmx = 0, pmy = 0, smx = 0, smy = 0;
 addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; pmx = e.clientX / innerWidth - .5; pmy = e.clientY / innerHeight - .5; }, { passive: true });
 function network(H) {
   const r = netEl.getBoundingClientRect();
+  if (netRows.length) {
+    if (r.top > 2 * H || r.bottom < 0) return;
+    if (!netRows.eager) { netRows.eager = 1; $$("img", netCloud).forEach(im => (im.loading = "eager")); }
+    if (reduce) return;
+    const q = clamp(-r.top / (r.height - H));
+    netRows.forEach((row, k) => {
+      const span = Math.max(0, row.scrollWidth - innerWidth), t = k === 1 ? 1 - q : q * (k ? .85 : 1);
+      row.style.transform = `translate3d(${(-span * t).toFixed(1)}px, 0, 0)`;
+    });
+    return;
+  }
   if (r.top > H || r.bottom < 0 || narrow() || reduce) return;
   const q = clamp(-r.top / (r.height - H)), p = q - .5, e = 1 - clamp(r.top / H), s = 1 - e * e * (3 - 2 * e);
   smx += (pmx - smx) * .06; smy += (pmy - smy) * .06;
@@ -426,7 +456,7 @@ function vslPreview(on) {
   }
 }
 function measureFilm() {
-  const W = innerWidth, H = innerHeight, nw = narrow(), pad = parseFloat(getComputedStyle(root).getPropertyValue("--pad")) || 24, navH = G ? G.navH : 68;
+  const W = innerWidth, H = filmPin.offsetHeight || innerHeight, nw = narrow(), pad = parseFloat(getComputedStyle(root).getPropertyValue("--pad")) || 24, navH = G ? G.navH : 68;
   const top = filmHead.offsetTop + filmHead.offsetHeight + (nw ? 28 : H * .05), bot = nw ? pad + 40 : pad + H * .03;
   let h = H - top - bot, w = Math.min(W - 2 * pad, h * (nw ? .8 : 16 / 9));
   if (nw) h = Math.min(h, w * 1.25);
@@ -727,7 +757,7 @@ const stageReset = () => { tvStage.classList.remove("fly"); tvStage.style.cssTex
 function openTv(i, from) {
   tvFrom = from; const hold = from.closest(".marq"); if (hold) hold.classList.add("tv-hold");
   const r = (from.querySelector(".tile-img, .cal-img, .cal-type") || from).getBoundingClientRect();
-  tv.style.setProperty("--clip", `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px)`);
+  tv.style.setProperty("--clip", `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px round 4px)`);
   tvStage.innerHTML = ""; tvTrip(i);
   const cj = TRIPS[i].imgs.indexOf(coverOf(from)); if (cj > 0) { tvStage.innerHTML = ""; tvPaint(cj); }
   tv.hidden = false; lenis.stop(); root.classList.add("tv-lock"); park(video); park(whoImg);
@@ -739,7 +769,8 @@ function closeTv() {
   if (tv.hidden) return;
   if (tvFrom) {
     const r = (tvFrom.querySelector(".tile-img, .cal-img, .cal-type") || tvFrom).getBoundingClientRect(), box = `${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px`;
-    tv.style.setProperty("--clip", `inset(${box})`);
+    tv.style.setProperty("--clip", `inset(${box} round 4px)`);
+    if (!reduce) setTimeout(() => tv.classList.add("fade"), 560);
     const src = coverOf(tvFrom), cur = $(".tv-img.on", tvStage);
     if (!reduce) {
       clearTimeout(tvFly); stageReset(); stageBox(null); void tvStage.offsetWidth;
@@ -748,7 +779,7 @@ function closeTv() {
     }
   }
   tv.classList.remove("open");
-  setTimeout(() => { tv.hidden = true; $$("video", tvStage).forEach(v => v.pause()); stageReset(); lenis.start(); root.classList.remove("tv-lock"); $$(".marq.tv-hold").forEach(m => m.classList.remove("tv-hold")); if (heroNear) unpark(video); if (whoNearF) unpark(whoImg); tvFrom && tvFrom.focus({ preventScroll: true }); }, reduce ? 0 : 750);
+  setTimeout(() => { tv.hidden = true; tv.classList.remove("fade"); $$("video", tvStage).forEach(v => v.pause()); stageReset(); lenis.start(); root.classList.remove("tv-lock"); $$(".marq.tv-hold").forEach(m => m.classList.remove("tv-hold")); if (heroNear) unpark(video); if (whoVis) unpark(whoImg); tvFrom && tvFrom.focus({ preventScroll: true }); }, reduce ? 0 : 790);
 }
 tilesEl.addEventListener("click", e => { const b = e.target.closest(".tile"); if (b) openTv(+b.dataset.i, b); });
 $(".tv-x").addEventListener("click", closeTv);
@@ -832,8 +863,11 @@ document.addEventListener("pointerdown", e => { if (!rv.contains(e.target)) rvSe
 paintReview();
 
 /* ---------- start ---------- */
-let rz;
-addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(measure, 120); });
+let rz, rzW = innerWidth;
+addEventListener("resize", () => {
+  if (narrow() && innerWidth === rzW) return;
+  rzW = innerWidth; clearTimeout(rz); rz = setTimeout(() => { measure(); netLayout(); concLayout(); }, 120);
+});
 /* 06: members on camera. Muted previews play in view; a tap plays one with sound */
 const WORDS = [
   { v: "ct-long", q: "The difference with an experience is it actually bonds you. It's a whole week, a whole experience.", w: "Cape Town" },
@@ -927,13 +961,32 @@ function concShow(i, j) {
 }
 function setConc(i) {
   if (i === concOn) return; concOn = i;
-  concRows.forEach((r, k) => r.classList.toggle("on", k === i));
+  concRows.forEach((r, k) => { r.classList.toggle("on", k === i); r.parentElement.classList.toggle("on", k === i); });
+  if (concTicks) [...concTicks.children].forEach((t, k) => t.classList.toggle("on", k <= i));
   concShow(i, 0);
   const two = $(".two", concSash);
   if (two.children[1].textContent) typeIn(two.children[1], concRows[i].dataset.s, 560); else two.children[1].textContent = concRows[i].dataset.s;
 }
 concRows.forEach((r, i) => { r.addEventListener("pointerenter", () => setConc(i)); r.addEventListener("focus", () => setConc(i)); r.addEventListener("click", () => setConc(i)); });
 $$(".conc-code").forEach(c => { c.innerHTML = morseSVG(c.dataset.w, 360, 18, { on: true }); });
+/* phones: the list and the photo move into a pinned stage; one row at a time, in place */
+const concCopy = $(".conc-copy"), concList = $(".conc-list");
+let concRun = null, concTicks = null;
+function concLayout() {
+  if (narrow() === !!concRun) return;
+  if (narrow()) {
+    concRun = document.createElement("div"); concRun.className = "conc-run";
+    const st = document.createElement("div"); st.className = "conc-stage";
+    const head = document.createElement("div");
+    concTicks = document.createElement("div"); concTicks.className = "conc-ticks"; concTicks.setAttribute("aria-hidden", "true"); concTicks.innerHTML = concRows.map(() => "<i></i>").join("");
+    head.append(concList, concTicks); st.append(head, concPhoto); concRun.append(st); concEl.append(concRun);
+  } else {
+    concCopy.append(concList); concEl.append(concPhoto); concRun.remove(); concRun = concTicks = null;
+  }
+  concScroll = -1; const i = concOn; concOn = -1; setConc(Math.max(0, i));
+  requestAnimationFrame(() => { concSash.style.width = concRun ? concPhoto.offsetHeight * .84 + "px" : ""; });
+}
+concLayout();
 setConc(0);
 
 /* 09: one phone, three screens, captions alternate sides */
