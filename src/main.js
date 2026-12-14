@@ -17,11 +17,7 @@ const vsrc = (src, size) => "media/v/" + src.replace(/^media\//, "").replace(/\.
 const isVid = src => src.endsWith(".mp4");
 
 /* ---------- variants (review only) ---------- */
-const H1S = [
-  "A Luxury Lifestyle Community for Founders, Entrepreneurs, and Creators",
-  "Money-can't-buy experiences for young founders.",
-  "For successful founders who want more out of life."
-];
+const H1 = "A Luxury Lifestyle Community for Founders, Entrepreneurs, and Creators";
 const NOTES = {
   hero: {
     A: "Hero A: intro A, the mark split to the corners, links in the nav. The sash is gone.",
@@ -33,18 +29,16 @@ const NOTES = {
   vsl: { early: "The film sits right after the hero.", late: "The film sits after the previous trips." }
 };
 const NAV_FOR = { A: "A", C: "D", D: "D" };
-let V = { hero: "A", intro: "A", edge: "R", h1: 1, vsl: "early", nav: "A" };
+let V = { hero: "A", intro: "A", edge: "R", vsl: "early", nav: "A" };
 try { const o = JSON.parse(localStorage.getItem("beyond-v2") || "{}"); if (o.hero in NOTES.hero) Object.assign(V, o); } catch (e) {}
 if (!(V.nav in NOTES.nav)) V.nav = NAV_FOR[V.hero];
-if (!(V.edge in NOTES.edge)) V.edge = "R";
-V.intro = "A"; V.vsl = "early";
-V.h1 = Math.min(Math.max(+V.h1 || 1, 1), H1S.length);
+V.intro = "A"; V.vsl = "early"; V.edge = "R";
 const VI = () => V.intro;
 const VN = () => V.nav;
 const sashOn = () => V.hero === "D" && V.edge !== "N";
 const applyV = () => {
   Object.assign(root.dataset, { hero: V.hero, intro: VI(), nav: VN(), sash: sashOn() ? "E" : "0", edge: V.edge });
-  const h = document.querySelector(".h1"); if (h) h.textContent = H1S[V.h1 - 1] || H1S[0];
+  const h = document.querySelector(".h1"); if (h) h.textContent = H1;
 };
 applyV();
 
@@ -804,19 +798,18 @@ addEventListener("keydown", e => { if (player.hidden) return; if (e.key === "Esc
 $(".nav-home").addEventListener("click", e => { e.preventDefault(); lenis.scrollTo(0, { duration: 1.4 }); });
 
 /* ---------- review switch ---------- */
-const OPTS = { hero: ["A", "C", "D"], intro: ["A", "C"], nav: ["A", "B", "D"], edge: ["R", "N"], h1: H1S.map((_, i) => i + 1), vsl: ["early", "late"] };
-const LBL = { hero: { A: "A", C: "B", D: "C" }, h1: { 1: "A", 2: "B", 3: "C" }, intro: { A: "A", C: "B" }, nav: { A: "A", B: "B", D: "C" }, edge: { R: "Right", N: "None" }, vsl: { early: "Early", late: "Later" } };
+const OPTS = { hero: ["A", "C", "D"], intro: ["A", "C"], nav: ["A", "B", "D"], edge: ["R", "N"], vsl: ["early", "late"] };
+const LBL = { hero: { A: "A", C: "B", D: "C" }, intro: { A: "A", C: "B" }, nav: { A: "A", B: "B", D: "C" }, edge: { R: "Right", N: "None" }, vsl: { early: "Early", late: "Later" } };
 const segs = $$(".review .seg");
 const filmEl = $(".film"), pastEl = $(".past"), tripsSec = $(".trips");
 function placeFilm() { if (V.vsl === "late") pastEl.after(filmEl); else tripsSec.before(filmEl); }
 placeFilm();
 function paintReview() {
   segs.forEach(s => $$("button", s).forEach(b => b.setAttribute("aria-pressed", String(String(V[s.dataset.k]) === b.dataset.v))));
-  $(".row-edge").hidden = V.hero !== "D";
 }
 function setV(k, v) {
-  V[k] = k === "h1" ? +v : v;
-  if (k === "hero") { V.nav = NAV_FOR[v]; V.h1 = OPTS.hero.indexOf(v) + 1; }
+  V[k] = v;
+  if (k === "hero") V.nav = NAV_FOR[v];
   try { localStorage.setItem("beyond-v2", JSON.stringify(V)); } catch (e) {}
   applyV(); placeFilm(); measure(); buildHeroSash(); watchCodes(); paintReview();
   if (k === "intro") startIntro();
@@ -826,7 +819,6 @@ segs.forEach(s => {
   s.innerHTML = OPTS[s.dataset.k].map(v => `<button type="button" data-v="${v}" aria-pressed="false">${(LBL[s.dataset.k] || {})[v] || v}</button>`).join("");
   s.addEventListener("click", e => { const b = e.target.closest("button"); if (b) setV(s.dataset.k, b.dataset.v); });
 });
-$(".review-replay").addEventListener("click", () => startIntro());
 const rv = $(".review"), rvDots = $(".review-dots");
 let rvT = 0;
 const rvSet = on => { clearTimeout(rvT); rv.classList.toggle("open", on); rvDots.setAttribute("aria-expanded", String(on)); };
