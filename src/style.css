@@ -711,10 +711,10 @@ textarea.ap-in { overflow-y: auto; }
   .faq-list .acc-b p { padding-left: 40px; font-size: 16px; }
   .faq .btn { margin-top: 32px; }
   .app-head { position: static; padding: 0 var(--pad); }
-  .app-pin { display: grid; grid-template-rows: auto auto; align-content: start; justify-items: center; padding: calc(var(--nav-h) + 16px) 0 0; gap: 16px; }
+  .app-pin { display: grid; grid-template-rows: auto auto; align-content: start; justify-items: center; padding: calc(var(--nav-h) + 16px) 0 0; gap: 40px; }
   .app-head { justify-self: start; }
   .app h2 { font-size: 28px; }
-  .phone { --ph: min(calc(100svh - 360px), 620px); padding: 8px; }
+  .phone { --ph: min(calc(100svh - 384px), 620px); padding: 8px; }
   .app-cap { position: absolute; left: var(--pad) !important; right: var(--pad) !important; top: auto; bottom: 28px; width: auto; text-align: left !important; transform: translate3d(0, 12px, 0); }
   .app-cap.on { transform: none; }
   .app-cap h3 { font-size: 24px; margin-top: 8px; }

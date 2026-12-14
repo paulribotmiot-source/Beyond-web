@@ -376,6 +376,7 @@ function sections() {
       const i = Math.min(concRows.length - 1, Math.floor(clamp(-rr.top / (rr.height - H)) * concRows.length));
       if (i !== concScroll) { concScroll = i; setConc(i); }
     }
+    concGuard();
   }
   r = concEl.getBoundingClientRect();
   if (r.top < H && r.bottom > 0 && !narrow()) {
@@ -988,6 +989,32 @@ function concLayout() {
 }
 concLayout();
 setConc(0);
+/* phones: one swipe moves one row, however hard; a fling into the stage stops on the row in view */
+let concTouch = false, concFree = false, concAnim = false, concDone = false, concNative = false, concGoal = 0, concY0 = 0, concLastY = -1;
+const concPin = () => { const r = concRun.getBoundingClientRect(); return r.top <= 1 && r.bottom >= innerHeight - 1; };
+const concPos = k => concRun.getBoundingClientRect().top + scrollY + (concRun.offsetHeight - innerHeight) * (k + .5) / concRows.length;
+function concGo(k) {
+  concGoal = k; concAnim = true;
+  lenis.scrollTo(concPos(k), { duration: .7, easing: outCubic, force: true, lock: true, onComplete: () => { concAnim = false; concLastY = scrollY; } });
+}
+function concGuard() {
+  const y = scrollY, moved = concLastY >= 0 && Math.abs(y - concLastY) > 2; concLastY = y;
+  if (!concPin()) { concFree = false; return; }
+  if (!moved || concTouch || concAnim || concFree || lenis.isStopped || lenis.isScrolling === "smooth") return;
+  root.style.overflow = "hidden";
+  requestAnimationFrame(() => { root.style.overflow = ""; concGo(concOn); });
+}
+addEventListener("touchstart", e => { if (!concRun) return; concTouch = true; concFree = concDone = concNative = false; concY0 = e.touches[0].clientY; }, { passive: true });
+addEventListener("touchmove", e => {
+  if (!concRun || concNative || !concPin()) return;
+  const dy = concY0 - e.touches[0].clientY, dir = Math.sign(dy), from = concAnim ? concGoal : concOn;
+  if (!dir) return;
+  if (!concDone && ((dir > 0 && from === concRows.length - 1) || (dir < 0 && from === 0))) { concFree = concNative = true; return; }
+  if (!e.cancelable) { concNative = true; return; }
+  e.preventDefault();
+  if (!concDone && Math.abs(dy) > 24) { concDone = true; concGo(from + dir); }
+}, { passive: false });
+["touchend", "touchcancel"].forEach(ev => addEventListener(ev, e => { if (!e.touches.length) concTouch = false; }, { passive: true }));
 
 /* 09: one phone, three screens, captions alternate sides */
 function appScroll(H) {
