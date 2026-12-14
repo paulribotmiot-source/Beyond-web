@@ -713,8 +713,77 @@ $$(".tile").forEach(c => {
 /* the viewer opens from the tile: full screen, one photo at a time */
 const tv = $(".tv"), tvStage = $(".tv-stage"), tvThumbs = $(".tv-thumbs");
 let tvI = -1, tvJ = 0, tvFrom = null, tvX = null;
-function tvPaint(j, dir = 1) {
+/* review: ?tv=a|b|c shows each trip as a reel of whole photos (a spotlight, b depth, c frosted) */
+const TVQ = (new URLSearchParams(location.search).get("tv") || "").toLowerCase();
+let tvMode = ["a", "b", "c"].includes(TVQ) ? TVQ : "";
+if (tvMode) { tv.dataset.m = tvMode; $(".tv-modes").hidden = false; }
+let tvT = 0, tvDrag = null, tvNoClick = false;
+const tvSlides = () => $$(".tv-s", tvStage);
+function tvReel() {
+  const d = TRIPS[tvI];
+  tvStage.innerHTML = `<div class="tv-reel">${d.imgs.map((src, k) => `<figure class="tv-s" data-k="${k}">${isVid(src)
+    ? `<video muted playsinline preload="metadata" poster="${vsrc(src, 1400)}" data-src="${src}" aria-label="${esc(d.t)}, video ${k + 1} of ${d.imgs.length}"></video>`
+    : `<img src="${vsrc(src, 700)}" data-hi="${vsrc(src, 1400)}" alt="${esc(d.t)}, photo ${k + 1} of ${d.imgs.length}" decoding="async">`}</figure>`).join("")}</div>`;
+  tvSlides().forEach(s => {
+    const m = $("img, video", s), fit = () => { const w = m.naturalWidth || m.videoWidth, h = m.naturalHeight || m.videoHeight; if (w && h && s.dataset.ar != w / h) { s.dataset.ar = w / h; s.style.aspectRatio = `${w} / ${h}`; tvLay(tvJ, false); } };
+    if (m.tagName === "IMG") { m.complete ? fit() : m.addEventListener("load", fit, { once: true }); }
+    else { m.addEventListener("loadedmetadata", fit, { once: true }); m.addEventListener("ended", () => { if (!tv.hidden && tvSlides()[tvJ] === s) tvPaint(tvJ + 1, 1); }); }
+  });
+}
+function tvLay(pos, anim = true) {
+  const reel = $(".tv-reel", tvStage); if (!reel) return;
+  const ss = tvSlides(), n = ss.length, H = reel.clientHeight, m = tv.dataset.m, G = H * (m === "a" ? (narrow() ? .035 : .05) : m === "c" ? .025 : 0);
+  const w = ss.map(s => H * (+s.dataset.ar || .75)), p = [0];
+  for (let k = 1; k < n; k++) p[k] = p[k - 1] + w[k - 1] / 2 + G + w[k] / 2;
+  const f = Math.max(0, Math.min(n - 2, Math.floor(pos))), P = n < 2 ? 0 : p[f] + (p[f + 1] - p[f]) * (pos - f), CX = innerWidth / 2, W = H * .75;
+  reel.classList.toggle("drag", !anim);
+  ss.forEach((s, k) => {
+    const o = k - pos, ao = Math.abs(o), a = Math.min(ao, 1), sg = Math.sign(o);
+    let tr, fl, op = 1;
+    if (m === "b") {
+      const x = ao < 1 ? o * W * .6 : sg * (W * .6 + (ao - 1) * W * .26);
+      tr = `translate3d(${(CX - w[k] / 2 + x).toFixed(1)}px, 0, ${(-a * 240 - Math.max(0, ao - 1) * 70).toFixed(0)}px) rotateY(${(sg * a * 40).toFixed(1)}deg)`;
+      fl = `brightness(${(1 - a * .5).toFixed(3)}) blur(${(Math.min(ao, 3) * 2.2).toFixed(1)}px)`;
+      op = ao > 4.5 ? 0 : 1;
+    } else {
+      tr = `translate3d(${(CX + p[k] - P - w[k] / 2).toFixed(1)}px, 0, 0) scale(${m === "a" ? (1 - a * (narrow() ? .08 : .12)).toFixed(3) : 1})`;
+      fl = m === "a" ? `brightness(${(1 - a * .62).toFixed(3)}) grayscale(${(a * .8).toFixed(2)})` : `blur(${(a * 16).toFixed(1)}px) brightness(${(1 - a * .2).toFixed(3)})`;
+      if (m === "c") op = 1 - a * .4;
+    }
+    s.style.transform = tr; s.style.filter = fl; s.style.opacity = op; s.style.zIndex = 100 - Math.round(ao * 10);
+  });
+}
+function tvAuto(ms) {
+  clearTimeout(tvT);
+  if (!tvMode || tv.hidden || reduce) return;
+  const s = tvSlides()[tvJ]; if (s && $("video", s)) return;
+  tvT = setTimeout(() => { if (!tvDrag) tvPaint(tvJ + 1, 1, true); }, ms);
+}
+function tvAmb() {
+  const bg = $(".tv-bg"), old = $$(".tv-amb", bg);
+  if (tv.dataset.m !== "c") { old.forEach(x => x.remove()); return; }
+  const im = new Image(); im.className = "tv-amb"; im.alt = ""; im.src = vsrc(TRIPS[tvI].imgs[tvJ], 160);
+  bg.appendChild(im);
+  const on = () => requestAnimationFrame(() => { im.classList.add("on"); setTimeout(() => old.forEach(x => x.remove()), 1000); });
+  im.decode ? im.decode().then(on, on) : on();
+}
+function tvReelPaint(auto) {
+  const d = TRIPS[tvI];
+  tvLay(tvJ, tvStage.dataset.ready === "1");
+  tvStage.dataset.ready = "1";
+  tvSlides().forEach((s, k) => {
+    const near = Math.abs(k - tvJ) <= 1, im = $("img", s), v = $("video", s);
+    s.classList.toggle("on", k === tvJ);
+    if (near && im && !im.dataset.up) { im.dataset.up = 1; const hi = new Image(); hi.src = im.dataset.hi; hi.decode().then(() => { im.src = im.dataset.hi; }, () => {}); }
+    if (v) { if (k === tvJ && !reduce) { if (!v.getAttribute("src")) v.src = v.dataset.src; v.currentTime = 0; v.play().catch(() => {}); } else v.pause(); }
+  });
+  tvAmb();
+  $(".tv-n").textContent = `${String(tvJ + 1).padStart(2, "0")} / ${String(d.imgs.length).padStart(2, "0")}`;
+  tvAuto(auto ? 4800 : 8000);
+}
+function tvPaint(j, dir = 1, auto = false) {
   const d = TRIPS[tvI]; tvJ = (j + d.imgs.length) % d.imgs.length;
+  if (tvMode) return tvReelPaint(auto);
   const old = $(".tv-img.on", tvStage);
   const src = d.imgs[tvJ], vid = isVid(src);
   const n = document.createElement(vid ? "video" : "img"); n.className = "tv-img"; n.dataset.src = src; n.style.setProperty("--dx", dir * 3 + "%");
@@ -737,7 +806,7 @@ function tvTrip(i) {
   $(".tags", tv).innerHTML = d.tags.map(x => `<li>${esc(x)}</li>`).join("");
   tvThumbs.innerHTML = d.imgs.map((src, k) => `<button type="button" aria-label="${isVid(src) ? "Video" : "Photo"} ${k + 1}"${isVid(src) ? ' class="is-vid"' : ""}><img src="${vsrc(src, 160)}" alt="" decoding="async"></button>`).join("");
   $(".tv-tn").textContent = TRIPS[(tvI + 1) % TRIPS.length].t;
-  tvPaint(0);
+  if (tvMode) { tvStage.dataset.ready = ""; tvReel(); tvPaint(0, 1, true); } else tvPaint(0);
   $(".tv-copy").classList.remove("in"); void tv.offsetWidth; $(".tv-copy").classList.add("in");
 }
 const coverImg = from => { const ims = $$(".tile-img img, .cal-img img", from); return ims[ims.length - 1]; };
@@ -750,10 +819,11 @@ function openTv(i, from) {
   const r = (from.querySelector(".tile-img, .cal-img, .cal-type") || from).getBoundingClientRect();
   tv.style.setProperty("--clip", `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px round 4px)`);
   tvStage.innerHTML = ""; tvTrip(i);
-  const cj = TRIPS[i].imgs.indexOf(coverOf(from)); if (cj > 0) { tvStage.innerHTML = ""; tvPaint(cj); }
+  const cj = TRIPS[i].imgs.indexOf(coverOf(from)); if (cj > 0) { if (tvMode) tvStage.dataset.ready = ""; else tvStage.innerHTML = ""; tvPaint(cj, 1, true); }
   tv.hidden = false; lenis.stop(); root.classList.add("tv-lock"); park(video); park(whoImg);
-  if (!reduce) { stageBox(r); void tvStage.offsetWidth; }
-  requestAnimationFrame(() => requestAnimationFrame(() => { tv.classList.add("open"); if (!reduce) { tvStage.classList.add("fly"); stageBox(null); clearTimeout(tvFly); tvFly = setTimeout(stageReset, 760); } }));
+  if (!reduce && !tvMode) { stageBox(r); void tvStage.offsetWidth; }
+  if (tvMode) tvLay(tvJ, false);
+  requestAnimationFrame(() => requestAnimationFrame(() => { tv.classList.add("open"); if (!reduce && !tvMode) { tvStage.classList.add("fly"); stageBox(null); clearTimeout(tvFly); tvFly = setTimeout(stageReset, 760); } }));
   setTimeout(() => $(".tv-x").focus({ preventScroll: true }), 80);
 }
 function closeTv() {
@@ -763,13 +833,13 @@ function closeTv() {
     tv.style.setProperty("--clip", `inset(${box} round 4px)`);
     if (!reduce) setTimeout(() => tv.classList.add("fade"), 560);
     const src = coverOf(tvFrom), cur = $(".tv-img.on", tvStage);
-    if (!reduce) {
+    if (!reduce && !tvMode) {
       clearTimeout(tvFly); stageReset(); stageBox(null); void tvStage.offsetWidth;
       tvStage.classList.add("fly"); stageBox(r);
       if (src && !(cur && cur.dataset.src === src)) { const c = document.createElement("img"); c.className = "tv-back"; c.src = coverImg(tvFrom).getAttribute("src"); c.alt = ""; tvStage.appendChild(c); requestAnimationFrame(() => c.classList.add("on")); }
     }
   }
-  tv.classList.remove("open");
+  tv.classList.remove("open"); clearTimeout(tvT);
   setTimeout(() => { tv.hidden = true; tv.classList.remove("fade"); $$("video", tvStage).forEach(v => v.pause()); stageReset(); lenis.start(); root.classList.remove("tv-lock"); $$(".marq.tv-hold").forEach(m => m.classList.remove("tv-hold")); if (heroNear) unpark(video); if (whoVis) unpark(whoImg); tvFrom && tvFrom.focus({ preventScroll: true }); }, reduce ? 0 : 790);
 }
 tilesEl.addEventListener("click", e => { const b = e.target.closest(".tile"); if (b) openTv(+b.dataset.i, b); });
@@ -778,9 +848,38 @@ $(".tv-prev").addEventListener("click", () => tvPaint(tvJ - 1, -1));
 $(".tv-next").addEventListener("click", () => tvPaint(tvJ + 1, 1));
 $(".tv-trip").addEventListener("click", () => tvTrip(tvI + 1));
 tvThumbs.addEventListener("click", e => { const b = e.target.closest("button"); if (b) { const k = $$("button", tvThumbs).indexOf(b); tvPaint(k, k >= tvJ ? 1 : -1); } });
-tvStage.addEventListener("click", e => { if (e.clientX > innerWidth / 2) tvPaint(tvJ + 1, 1); else tvPaint(tvJ - 1, -1); });
+tvStage.addEventListener("click", e => {
+  if (tvMode) { if (tvNoClick) { tvNoClick = false; return; } const s = e.target.closest(".tv-s"), k = s ? +s.dataset.k : -1; if (k >= 0 && k !== tvJ) tvPaint(k, k > tvJ ? 1 : -1); else tvPaint(tvJ + (e.clientX < innerWidth / 2 && k < 0 ? -1 : 1)); return; }
+  if (e.clientX > innerWidth / 2) tvPaint(tvJ + 1, 1); else tvPaint(tvJ - 1, -1);
+});
+/* the reel follows a drag one to one, then settles on the nearest photo */
+const tvUnit = () => { const H = ($(".tv-reel", tvStage) || {}).clientHeight || 1, m = tv.dataset.m; return H * .75 * (m === "b" ? .6 : 1) + H * (m === "a" ? (narrow() ? .035 : .05) : m === "c" ? .025 : 0); };
+tvStage.addEventListener("pointerdown", e => { if (!tvMode || e.button > 0) return; tvDrag = { x: e.clientX, pos: tvJ, moved: false }; clearTimeout(tvT); });
+addEventListener("pointermove", e => {
+  if (!tvDrag) return; const dx = e.clientX - tvDrag.x;
+  if (!tvDrag.moved && Math.abs(dx) < 8) return;
+  tvDrag.moved = true; tvStage.classList.add("dragging");
+  tvLay(tvDrag.pos - dx / tvUnit(), false);
+});
+const tvDrop = e => {
+  if (!tvDrag) return; const d = tvDrag; tvDrag = null; tvStage.classList.remove("dragging");
+  if (!d.moved) return tvAuto(8000);
+  tvNoClick = true; setTimeout(() => { tvNoClick = false; }, 60);
+  const dx = (e.clientX ?? d.x) - d.x; let k = Math.round(d.pos - dx / tvUnit());
+  if (k === d.pos && Math.abs(dx) > 30) k = d.pos + (dx < 0 ? 1 : -1);
+  k = Math.max(0, Math.min(TRIPS[tvI].imgs.length - 1, k));
+  tvPaint(k, k >= d.pos ? 1 : -1);
+};
+addEventListener("pointerup", tvDrop); addEventListener("pointercancel", tvDrop);
+addEventListener("resize", () => { if (tvMode && !tv.hidden) tvLay(tvJ, false); });
+$(".tv-modes").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  tvMode = tv.dataset.m = b.dataset.m; $$(".tv-modes button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  tvLay(tvJ, true); tvAmb();
+});
+$$(".tv-modes button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.m === tvMode)));
 tv.addEventListener("pointerdown", e => { tvX = e.clientX; });
-tv.addEventListener("pointerup", e => { if (tvX == null || e.pointerType === "mouse") return; const dx = e.clientX - tvX; tvX = null; if (Math.abs(dx) > 50) tvPaint(tvJ + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); });
+tv.addEventListener("pointerup", e => { if (tvMode || tvX == null || e.pointerType === "mouse") return; const dx = e.clientX - tvX; tvX = null; if (Math.abs(dx) > 50) tvPaint(tvJ + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); });
 addEventListener("keydown", e => {
   if (tv.hidden) return;
   if (e.key === "Escape") closeTv();
