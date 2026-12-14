@@ -1222,7 +1222,8 @@ ap.addEventListener("keydown", e => {
   if (btn) { e.preventDefault(); btn.click(); }
 });
 
-(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+/* the intro needs only the mark's font; the rest swap in as they arrive */
+(document.fonts ? Promise.race([document.fonts.load('500 64px "Reckless"'), new Promise(r => setTimeout(r, 2500))]) : Promise.resolve()).then(() => {
   measure(); buildHeroSash(); watchCodes(); root.classList.add("ready");
   requestAnimationFrame(loop);
   if (root.classList.contains("no-intro")) { q = 1; show(); }
