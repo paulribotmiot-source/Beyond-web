@@ -361,7 +361,7 @@ html.tv-lock { overflow: hidden; }
 .net { position: relative; background: var(--black); color: var(--white); height: 240vh; }
 .net-pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; perspective: 1400px; }
 .net-cloud { position: absolute; inset: 0; transform-style: preserve-3d; }
-.net { height: 300vh; }
+.net { height: 255vh; }
 .net-p { position: absolute; left: var(--x); top: var(--y); width: var(--w); aspect-ratio: 4 / 5; will-change: transform; rotate: var(--r, 0deg); border-radius: 3px; }
 .net-p[data-d="1"] { z-index: 3; }
 .net-p[data-d="2"] { z-index: 2; }
