@@ -713,10 +713,12 @@ $$(".tile").forEach(c => {
 /* the viewer opens from the tile: full screen, one photo at a time */
 const tv = $(".tv"), tvStage = $(".tv-stage"), tvThumbs = $(".tv-thumbs");
 let tvI = -1, tvJ = 0, tvFrom = null, tvX = null;
-/* review: ?tv=a|b|c shows each trip as a reel of whole photos (a spotlight, b depth, c frosted) */
+/* each trip opens as a reel of whole photos: c frosted (option A, the default), a spotlight (option B); ?tv=a|b|c also shows the three-way switch */
 const TVQ = (new URLSearchParams(location.search).get("tv") || "").toLowerCase();
-let tvMode = ["a", "b", "c"].includes(TVQ) ? TVQ : "";
-if (tvMode) { tv.dataset.m = tvMode; $(".tv-modes").hidden = false; }
+let tvMode = "c";
+try { const m = localStorage.getItem("beyond-tv"); if (m === "a" || m === "c") tvMode = m; } catch (e) {}
+if (["a", "b", "c"].includes(TVQ)) { tvMode = TVQ; $(".tv-modes").hidden = false; }
+tv.dataset.m = tvMode;
 let tvT = 0, tvDrag = null, tvNoClick = false;
 const tvSlides = () => $$(".tv-s", tvStage);
 function tvReel() {
@@ -872,12 +874,27 @@ const tvDrop = e => {
 };
 addEventListener("pointerup", tvDrop); addEventListener("pointercancel", tvDrop);
 addEventListener("resize", () => { if (tvMode && !tv.hidden) tvLay(tvJ, false); });
-$(".tv-modes").addEventListener("click", e => {
-  const b = e.target.closest("button"); if (!b) return;
-  tvMode = tv.dataset.m = b.dataset.m; $$(".tv-modes button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
-  tvLay(tvJ, true); tvAmb();
-});
-$$(".tv-modes button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.m === tvMode)));
+function setTvMode(m) {
+  tvMode = tv.dataset.m = m;
+  $$(".tv-modes button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.m === m)));
+  $$('.review .seg[data-k="tv"] button').forEach(x => x.setAttribute("aria-pressed", String(x.dataset.v === m)));
+  if (!tv.hidden) { tvLay(tvJ, true); tvAmb(); }
+}
+$(".tv-modes").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setTvMode(b.dataset.m); });
+setTvMode(tvMode);
+
+/* review switch (not part of the site): option A or B for the previous trips viewer */
+const rv = $(".review"), rvDots = $(".review-dots");
+$('.review .seg[data-k="tv"]').addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; setTvMode(b.dataset.v); try { localStorage.setItem("beyond-tv", b.dataset.v); } catch (e) {} });
+let rvT = 0;
+const rvSet = on => { clearTimeout(rvT); rv.classList.toggle("open", on); rvDots.setAttribute("aria-expanded", String(on)); };
+rv.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") rvSet(true); });
+rv.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") rvT = setTimeout(() => rvSet(false), 260); });
+let rvPt = "";
+rvDots.addEventListener("pointerdown", e => { rvPt = e.pointerType; });
+rvDots.addEventListener("click", () => { if (rvPt === "mouse") { rvPt = ""; return rvSet(true); } rvPt = ""; rvSet(!rv.classList.contains("open")); if (rv.classList.contains("open")) $(".review-panel button", rv).focus({ preventScroll: true }); });
+rv.addEventListener("focusout", e => { if (!rv.contains(e.relatedTarget) && !rv.matches(":hover")) rvSet(false); });
+document.addEventListener("pointerdown", e => { if (!rv.contains(e.target)) rvSet(false); });
 tv.addEventListener("pointerdown", e => { tvX = e.clientX; });
 tv.addEventListener("pointerup", e => { if (tvMode || tvX == null || e.pointerType === "mouse") return; const dx = e.clientX - tvX; tvX = null; if (Math.abs(dx) > 50) tvPaint(tvJ + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); });
 addEventListener("keydown", e => {
