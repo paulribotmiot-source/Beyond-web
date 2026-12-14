@@ -232,7 +232,11 @@ function measure() {
   const W = innerWidth, H = innerHeight, nw = narrow();
   const F = nw ? Math.min(W * .3, H * .17) : Math.min(W * .165, H * .29);
   bey.style.fontSize = ond.style.fontSize = F + "px";
-  const wb = bey.offsetWidth, wo = ond.offsetWidth, hb = bey.offsetHeight;
+  /* where "o" starts inside the whole word: Safari drops the tight letter-spacing after the last letter of "Bey", so its width alone leaves a gap */
+  const pw = document.createElement("span"); pw.textContent = "Beyond."; pw.style.cssText = `font-size:${F}px;transform:none;visibility:hidden`; markEl.appendChild(pw);
+  const rg = document.createRange(), tn = pw.firstChild, at = i => { rg.setStart(tn, i); rg.setEnd(tn, i + 1); return rg.getBoundingClientRect().left; };
+  const wbW = at(3) - at(0); pw.remove();
+  const wb = wbW > 0 ? wbW : bey.offsetWidth, wo = ond.offsetWidth, hb = bey.offsetHeight;
   const probe = document.createElement("i"); probe.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline";
   bey.appendChild(probe); const base = probe.offsetTop; probe.remove();
   const cx2 = document.createElement("canvas").getContext("2d"); cx2.font = `500 ${F}px Reckless`;
