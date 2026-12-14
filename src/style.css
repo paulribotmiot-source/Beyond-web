@@ -389,8 +389,9 @@ html.tv-lock { overflow: hidden; }
 @keyframes marq { to { transform: translate3d(calc(-50% - 12px), 0, 0); } }
 .words .lede { margin: 0; font-size: 17px; max-width: 40ch; color: #4a4a47; }
 .mq { margin: 0; width: clamp(260px, 22vw, 340px); display: grid; gap: 18px; align-content: start; }
-.mq-v { display: block; width: 100%; aspect-ratio: 4 / 5; padding: 0; background: transparent; }
-.mq-v video { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); object-fit: cover; display: block; transition: transform 1.2s var(--ease); }
+.mq-v { display: block; width: 100%; aspect-ratio: 4 / 5; padding: 0; background: transparent center / cover no-repeat; }
+.mq-v video { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); object-fit: cover; display: block; opacity: 0; transition: opacity .5s var(--ease), transform 1.2s var(--ease); }
+.mq-v video.ok { opacity: 1; }
 .mq-v:hover video { transform: scale(1.03); }
 .mq-play { position: absolute; left: 16px; bottom: 16px; width: 48px; height: 48px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .8); color: var(--white); display: grid; place-items: center; background: rgba(0, 0, 0, .15); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: background .35s var(--ease), color .35s var(--ease), opacity .35s var(--ease); }
 .mq-play svg { width: 15px; height: 15px; fill: currentColor; margin-left: 2px; }
@@ -650,7 +651,7 @@ textarea.ap-in { overflow-y: auto; }
   .past { padding: 96px var(--pad); }
   .past-head { margin-bottom: 56px; }
   /* phones: the copy, then three rows of photos that slide past in turn as you scroll */
-  .net { height: 260vh; padding: 0; }
+  .net { height: 220vh; padding: 0; }
   .net-pin { perspective: none; display: grid; grid-template-rows: auto 1fr; align-content: start; padding: calc(var(--nav-h) + 28px) 0 32px; gap: 32px; }
   .net-copy { position: static; width: auto; transform: none; order: -1; text-align: left; justify-items: start; padding: 0 var(--pad); }
   .net-ind { justify-items: start; gap: 8px; margin-top: 24px; }
@@ -671,7 +672,10 @@ textarea.ap-in { overflow-y: auto; }
   /* phones: one service at a time, pinned; the row and the photo change in place as you scroll through all eight */
   .conc { display: block; padding: 96px 0 0; }
   .conc-copy { padding: 0 var(--pad); }
-  .conc-run { height: 520svh; }
+  html { scroll-snap-type: y proximity; }
+  html.snap-off { scroll-snap-type: none; }
+  .conc-run { height: 520svh; position: relative; }
+  .conc-snap { position: absolute; left: 0; top: calc(52.5svh * (var(--k) + .5)); width: 1px; height: 1px; scroll-snap-align: start; scroll-snap-stop: always; pointer-events: none; }
   .conc-stage { position: sticky; top: 0; height: 100vh; height: 100svh; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 20px; padding: calc(var(--nav-h) + 16px) var(--pad) 24px; box-sizing: border-box; }
   .conc-stage .conc-list { display: grid; margin: 0; border: 0; }
   .conc-stage .conc-list li { grid-area: 1 / 1; border: 0; opacity: 0; transform: translate3d(0, 14px, 0); transition: opacity .45s var(--ease), transform .6s var(--ease); pointer-events: none; }

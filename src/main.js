@@ -376,8 +376,8 @@ function sections() {
       const i = Math.min(concRows.length - 1, Math.floor(clamp(-rr.top / (rr.height - H)) * concRows.length));
       if (i !== concScroll) { concScroll = i; setConc(i); }
     }
-    concGuard();
   }
+  root.classList.toggle("snap-off", lenis.isStopped || lenis.isScrolling === "smooth");
   r = concEl.getBoundingClientRect();
   if (r.top < H && r.bottom > 0 && !narrow()) {
     let best = 0, bd = Infinity;
@@ -880,10 +880,12 @@ const WORDS = [
   { v: "ra2", q: "I just know it's going to be better than the last. It always gets better.", w: "Raja Ampat" }
 ];
 const wTrack = $(".words-track"), wMarq = wTrack.parentElement;
-wTrack.innerHTML = WORDS.map(d => `<figure class="mq" data-v="${d.v}"><button class="mq-v frame" type="button" aria-label="Play: ${esc(d.who || "Member")}, ${esc(d.w)}"><video muted playsinline loop preload="none" poster="media/words/${d.v}.jpg" src="media/words/${d.v}.mp4"></video><span class="mq-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6.5v11l9-5.5z"/></svg></span><span class="mq-bar" aria-hidden="true"><i></i></span></button><blockquote>&ldquo;${esc(d.q)}&rdquo;</blockquote><figcaption class="sx q-sash"><span class="cd" data-l="BEY"></span><span class="two"><span>${esc(d.who || "Member")}</span><span>${esc(d.w)}</span></span><span class="cd" data-l="OND"></span></figcaption></figure>`).join("");
+wTrack.innerHTML = WORDS.map(d => `<figure class="mq" data-v="${d.v}"><button class="mq-v frame" type="button" style="background-image:url(media/words/${d.v}.jpg)" aria-label="Play: ${esc(d.who || "Member")}, ${esc(d.w)}"><video muted playsinline loop preload="none" poster="media/words/${d.v}.jpg" src="media/words/${d.v}.mp4"></video><span class="mq-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6.5v11l9-5.5z"/></svg></span><span class="mq-bar" aria-hidden="true"><i></i></span></button><blockquote>&ldquo;${esc(d.q)}&rdquo;</blockquote><figcaption class="sx q-sash"><span class="cd" data-l="BEY"></span><span class="two"><span>${esc(d.who || "Member")}</span><span>${esc(d.w)}</span></span><span class="cd" data-l="OND"></span></figcaption></figure>`).join("");
 let mqOn = null;
 const mqStop = () => { if (!mqOn) return; const v = $("video", mqOn); v.muted = true; v.loop = true; mqOn.classList.toggle("live", false); mqOn = null; wMarq.classList.toggle("paused", false); };
-const mqIO = new IntersectionObserver(es => es.forEach(e => { const v = $("video", e.target), f = e.target; f.dataset.vis = e.isIntersecting ? "1" : ""; if (e.isIntersecting && !reduce) whenSettled(() => f.dataset.vis, () => v.play().catch(() => {})); else if (f !== mqOn) v.pause(); }), { rootMargin: "0px 120px" });
+const mqIO = new IntersectionObserver(es => es.forEach(e => { const v = $("video", e.target), f = e.target; f.dataset.vis = e.isIntersecting ? "1" : ""; if (e.isIntersecting && !reduce) { v.preload = "auto"; v.play().catch(() => {}); } else if (f !== mqOn) v.pause(); }), { rootMargin: "100% 120px" });
+/* the poster sits behind the clip, which fades in once it is playing, so there is no flash */
+wTrack.addEventListener("playing", e => e.target.classList.add("ok"), true);
 wTrack.addEventListener("click", e => {
   const b = e.target.closest(".mq-v"); if (!b) return;
   const f = b.parentElement, v = $("video", f);
@@ -977,6 +979,8 @@ function concLayout() {
   if (narrow() === !!concRun) return;
   if (narrow()) {
     concRun = document.createElement("div"); concRun.className = "conc-run";
+    /* one snap point per row: a swipe stops at the next row, however hard */
+    concRun.innerHTML = concRows.map((_, k) => `<i class="conc-snap" style="--k:${k}" aria-hidden="true"></i>`).join("");
     const st = document.createElement("div"); st.className = "conc-stage";
     const head = document.createElement("div");
     concTicks = document.createElement("div"); concTicks.className = "conc-ticks"; concTicks.setAttribute("aria-hidden", "true"); concTicks.innerHTML = concRows.map(() => "<i></i>").join("");
@@ -989,33 +993,6 @@ function concLayout() {
 }
 concLayout();
 setConc(0);
-/* phones: one swipe moves one row, however hard; a fling into the stage stops on the row in view */
-let concTouch = false, concFree = false, concAnim = false, concDone = false, concNative = false, concGoal = 0, concY0 = 0, concLastY = -1;
-const concPin = () => { const r = concRun.getBoundingClientRect(); return r.top <= 1 && r.bottom >= innerHeight - 1; };
-const concPos = k => concRun.getBoundingClientRect().top + scrollY + (concRun.offsetHeight - innerHeight) * (k + .5) / concRows.length;
-function concGo(k) {
-  concGoal = k; concAnim = true;
-  lenis.scrollTo(concPos(k), { duration: .7, easing: outCubic, force: true, lock: true, onComplete: () => { concAnim = false; concLastY = scrollY; } });
-}
-function concGuard() {
-  const y = scrollY, moved = concLastY >= 0 && Math.abs(y - concLastY) > 2; concLastY = y;
-  if (!concPin()) { concFree = false; return; }
-  if (!moved || concTouch || concAnim || concFree || lenis.isStopped || lenis.isScrolling === "smooth") return;
-  root.style.overflow = "hidden";
-  requestAnimationFrame(() => { root.style.overflow = ""; concGo(concOn); });
-}
-addEventListener("touchstart", e => { if (!concRun) return; concTouch = true; concFree = concDone = concNative = false; concY0 = e.touches[0].clientY; }, { passive: true });
-addEventListener("touchmove", e => {
-  if (!concRun || concNative || !concPin()) return;
-  const dy = concY0 - e.touches[0].clientY, dir = Math.sign(dy), from = concAnim ? concGoal : concOn;
-  if (!dir) return;
-  if (!concDone && ((dir > 0 && from === concRows.length - 1) || (dir < 0 && from === 0))) { concFree = concNative = true; return; }
-  if (!e.cancelable) { concNative = true; return; }
-  e.preventDefault();
-  if (!concDone && Math.abs(dy) > 24) { concDone = true; concGo(from + dir); }
-}, { passive: false });
-["touchend", "touchcancel"].forEach(ev => addEventListener(ev, e => { if (!e.touches.length) concTouch = false; }, { passive: true }));
-
 /* 09: one phone, three screens, captions alternate sides */
 function appScroll(H) {
   const A = appScroll.A || (appScroll.A = { el: $(".app"), track: $(".app-track"), caps: $$(".app-cap"), on: -1 });
