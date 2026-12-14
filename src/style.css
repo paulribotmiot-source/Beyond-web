@@ -672,8 +672,7 @@ textarea.ap-in { overflow-y: auto; }
   /* phones: one service at a time, pinned; the row and the photo change in place as you scroll through all eight */
   .conc { display: block; padding: 96px 0 0; }
   .conc-copy { padding: 0 var(--pad); }
-  html { scroll-snap-type: y proximity; }
-  html.snap-off { scroll-snap-type: none; }
+  html.snap-on { scroll-snap-type: y proximity; }
   .conc-run { height: 520svh; position: relative; }
   .conc-snap { position: absolute; left: 0; top: calc(52.5svh * (var(--k) + .5)); width: 1px; height: 1px; scroll-snap-align: start; scroll-snap-stop: always; pointer-events: none; }
   .conc-stage { position: sticky; top: 0; height: 100vh; height: 100svh; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 20px; padding: calc(var(--nav-h) + 16px) var(--pad) 24px; box-sizing: border-box; }

@@ -16,23 +16,9 @@ const narrow = () => innerWidth < 760;
 const vsrc = (src, size) => "media/v/" + src.replace(/^media\//, "").replace(/\.(jpg|mp4)$/, "") + "-" + size + ".webp";
 const isVid = src => src.endsWith(".mp4");
 
-/* ---------- variants (review only) ---------- */
+/* ---------- layout (Hero B, Nav C, chosen 12 Dec) ---------- */
 const H1 = "A Luxury Lifestyle Community for Founders, Entrepreneurs, and Creators";
-const NOTES = {
-  hero: {
-    A: "Hero A: intro A, the mark split to the corners, links in the nav. The sash is gone.",
-    C: "Hero B: Beyond. top left, the destination bottom right, each with its own footage. All of it is their own footage. Kenya and the Maldives are their Instagram photos.",
-    D: "Hero C: intro A, the mark small in the sash nav, the headline leads."
-  },
-  edge: { R: "The sash runs up the right edge and captions the footage.", N: "No sash." },
-  nav: { A: "Nav A: links on the right.", B: "Nav B: a menu button.", D: "Nav C: the code runs from Beyond., the links sit by Apply." },
-  vsl: { early: "The film sits right after the hero.", late: "The film sits after the previous trips." }
-};
-const NAV_FOR = { A: "A", C: "D", D: "D" };
-let V = { hero: "A", intro: "A", edge: "R", vsl: "early", nav: "A" };
-try { const o = JSON.parse(localStorage.getItem("beyond-v2") || "{}"); if (o.hero in NOTES.hero) Object.assign(V, o); } catch (e) {}
-if (!(V.nav in NOTES.nav)) V.nav = NAV_FOR[V.hero];
-V.intro = "A"; V.vsl = "early"; V.edge = "R";
+let V = { hero: "C", intro: "A", edge: "R", vsl: "early", nav: "D" };
 const VI = () => V.intro;
 const VN = () => V.nav;
 const sashOn = () => V.hero === "D" && V.edge !== "N";
@@ -99,17 +85,15 @@ const CUTS = [
   { t: 14.04, place: "Kenya", line: "2026", local: "" },
   { t: 16.8, place: "Ibiza", line: "2026", local: L_ES },
   { t: 19.6, place: "Kruger", line: "2026", local: L_ZA },
-  { t: 22.16, place: "Croatia", line: "2026", local: "" },
+  { t: 22.16, place: "Iceland", line: "2026", local: "" },
   { t: 23.88, place: "Egypt", line: "2026", local: "" },
   { t: 25, place: "Ibiza", line: "2026", local: L_ES },
   { t: 29.12, place: "Morocco", line: "2026", local: "" },
-  { t: 35.84, place: "Le Castellet", line: "2026", local: L_FR },
-  { t: 37.08, place: "Courchevel", line: "2026", local: L_FR },
+  { t: 35.84, place: "Courchevel", line: "2026", local: L_FR },
   { t: 43.64, place: "Cannes", line: "2026", local: L_FR },
   { t: 45.56, place: "Saint-Tropez", line: "2026", local: L_FR },
-  { t: 49.84, place: "Botswana", line: "2026", local: "" },
-  { t: 57.48, place: "Maldives", line: "2026", local: "" },
-  { t: 59.56, place: "Home", line: "Until next time", local: "" }
+  { t: 49.84, place: "South Africa", line: "2026", local: "" },
+  { t: 57.48, place: "Maldives", line: "2026", local: "" }
 ];
 const hs = $(".hs");
 let cutIdx = -1;
@@ -376,8 +360,9 @@ function sections() {
       const i = Math.min(concRows.length - 1, Math.floor(clamp(-rr.top / (rr.height - H)) * concRows.length));
       if (i !== concScroll) { concScroll = i; setConc(i); }
     }
+    /* snap only near the concierge: iOS slows every fling on a page that snaps */
+    root.classList.toggle("snap-on", rr.top < H && rr.bottom > 0 && !lenis.isStopped && lenis.isScrolling !== "smooth");
   }
-  root.classList.toggle("snap-off", lenis.isStopped || lenis.isScrolling === "smooth");
   r = concEl.getBoundingClientRect();
   if (r.top < H && r.bottom > 0 && !narrow()) {
     let best = 0, bd = Infinity;
@@ -829,39 +814,10 @@ pv.addEventListener("timeupdate", () => { bar.style.width = (pv.duration ? pv.cu
 addEventListener("keydown", e => { if (player.hidden) return; if (e.key === "Escape") closePlayer(); if (e.key === " ") { e.preventDefault(); toggle(); } });
 $(".nav-home").addEventListener("click", e => { e.preventDefault(); lenis.scrollTo(0, { duration: 1.4 }); });
 
-/* ---------- review switch ---------- */
-const OPTS = { hero: ["A", "C", "D"], intro: ["A", "C"], nav: ["A", "B", "D"], edge: ["R", "N"], vsl: ["early", "late"] };
-const LBL = { hero: { A: "A", C: "B", D: "C" }, intro: { A: "A", C: "B" }, nav: { A: "A", B: "B", D: "C" }, edge: { R: "Right", N: "None" }, vsl: { early: "Early", late: "Later" } };
-const segs = $$(".review .seg");
+/* ---------- film placement ---------- */
 const filmEl = $(".film"), pastEl = $(".past"), tripsSec = $(".trips");
 function placeFilm() { if (V.vsl === "late") pastEl.after(filmEl); else tripsSec.before(filmEl); }
 placeFilm();
-function paintReview() {
-  segs.forEach(s => $$("button", s).forEach(b => b.setAttribute("aria-pressed", String(String(V[s.dataset.k]) === b.dataset.v))));
-}
-function setV(k, v) {
-  V[k] = v;
-  if (k === "hero") V.nav = NAV_FOR[v];
-  try { localStorage.setItem("beyond-v2", JSON.stringify(V)); } catch (e) {}
-  applyV(); placeFilm(); measure(); buildHeroSash(); watchCodes(); paintReview();
-  if (k === "intro") startIntro();
-  else if (k === "hero") lenis.scrollTo(0, { immediate: true, force: true });
-}
-segs.forEach(s => {
-  s.innerHTML = OPTS[s.dataset.k].map(v => `<button type="button" data-v="${v}" aria-pressed="false">${(LBL[s.dataset.k] || {})[v] || v}</button>`).join("");
-  s.addEventListener("click", e => { const b = e.target.closest("button"); if (b) setV(s.dataset.k, b.dataset.v); });
-});
-const rv = $(".review"), rvDots = $(".review-dots");
-let rvT = 0;
-const rvSet = on => { clearTimeout(rvT); rv.classList.toggle("open", on); rvDots.setAttribute("aria-expanded", String(on)); };
-rv.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") rvSet(true); });
-rv.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") rvT = setTimeout(() => rvSet(false), 260); });
-let rvPt = "";
-rvDots.addEventListener("pointerdown", e => { rvPt = e.pointerType; });
-rvDots.addEventListener("click", () => { if (rvPt === "mouse") { rvPt = ""; return rvSet(true); } rvPt = ""; rvSet(!rv.classList.contains("open")); if (rv.classList.contains("open")) $(".review-panel button", rv).focus({ preventScroll: true }); });
-rv.addEventListener("focusout", e => { if (!rv.contains(e.relatedTarget) && !rv.matches(":hover")) rvSet(false); });
-document.addEventListener("pointerdown", e => { if (!rv.contains(e.target)) rvSet(false); });
-paintReview();
 
 /* ---------- start ---------- */
 let rz, rzW = innerWidth;
