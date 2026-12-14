@@ -449,7 +449,7 @@ html.tv-lock { overflow: hidden; }
 .cal-pause .i-play { fill: currentColor; stroke: none; opacity: 0; }
 .cal-pause[aria-pressed="true"] .i-play { opacity: 1; }
 .cal-pause[aria-pressed="true"] .i-pause { opacity: 0; }
-.cal .marq-track { --marq: 160s; gap: 16px; }
+.cal .marq-track { --marq: 100s; gap: 16px; }
 .cal-card { width: clamp(300px, 24vw, 360px); display: grid; gap: 16px; text-align: left; color: var(--white); cursor: default; }
 .cal-card.can-open { cursor: pointer; }
 .cal-card:disabled { opacity: 1; }
