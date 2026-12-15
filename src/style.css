@@ -532,6 +532,10 @@ html.tv-lock { overflow: hidden; }
 .faq-list .acc-h i { align-self: center; }
 .faq-n { font: 500 11px/1 var(--sans); letter-spacing: .14em; }
 .faq-list .acc-b p { padding: 0 0 30px 56px; font-size: 17px; max-width: 52ch; }
+.faq-list .acc-b p:not(:last-child) { padding-bottom: 14px; }
+.faq-list .acc-b ul { margin: 0; padding: 0 0 14px 76px; font-size: 17px; color: #4a4a47; opacity: 0; transition: opacity .4s var(--ease); }
+.faq-list .acc-i.open .acc-b ul { opacity: 1; transition-delay: .15s; }
+.faq-list .acc-b li { padding: 2px 0; }
 
 /* closing block + footer */
 .close { position: relative; height: 100vh; min-height: 560px; overflow: hidden; background: var(--black); color: var(--white); display: grid; place-items: center; }
@@ -740,6 +744,7 @@ textarea.ap-in { overflow-y: auto; }
   .faq-list { grid-column: 1; margin-top: 48px; }
   .faq-list .acc-h { grid-template-columns: 40px minmax(0, 1fr) 13px; padding: 22px 0; font-size: 21px; }
   .faq-list .acc-b p { padding-left: 40px; font-size: 16px; }
+  .faq-list .acc-b ul { padding-left: 58px; font-size: 16px; }
   .faq .btn { margin-top: 32px; }
   .app-head { position: static; padding: 0 var(--pad); }
   .app-pin { display: grid; grid-template-rows: auto auto; align-content: start; justify-items: center; padding: calc(var(--nav-h) + 16px) 0 0; gap: 40px; }
