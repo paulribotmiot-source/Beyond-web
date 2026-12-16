@@ -470,7 +470,7 @@ function filmScroll(H) {
   filmMedia.style.inset = `${(FR.t * e).toFixed(1)}px ${(FR.r * e).toFixed(1)}px ${(FR.b * e).toFixed(1)}px ${(FR.l * e).toFixed(1)}px`;
   filmMedia.style.setProperty("--fs", (1.04 - .04 * k).toFixed(4));
   vslPreview(k > .9);
-  filmHead.style.opacity = String(clamp(1 - k * 1.6).toFixed(3));
+  filmHead.style.opacity = String(Math.min(narrow() ? clamp(1 - r.top / (H * .14)) : 1, clamp(1 - k * 1.6)).toFixed(3));
   filmHead.style.transform = `translate3d(0, ${(-24 * k).toFixed(1)}px, 0)`;
 }
 addEventListener("resize", () => { FR = null; });
@@ -517,7 +517,7 @@ function endIntro() {
   show(); lenis.start();
   try { sessionStorage.setItem("beyond-intro", "1"); } catch (e) {}
 }
-const skip = e => { if (!introOn || (e.target && e.target.closest && e.target.closest(".review"))) return; endIntro(); };
+const skip = () => { if (introOn) endIntro(); };
 ["pointerdown", "keydown", "wheel", "touchstart"].forEach(ev => addEventListener(ev, skip, { passive: true }));
 
 function startIntro() {
@@ -717,7 +717,6 @@ let tvI = -1, tvJ = 0, tvFrom = null, tvX = null;
 /* each trip opens as a reel of whole photos: c frosted (option A, the default), a spotlight (option B); ?tv=a|b|c also shows the three-way switch */
 const TVQ = (new URLSearchParams(location.search).get("tv") || "").toLowerCase();
 let tvMode = "c";
-try { const m = localStorage.getItem("beyond-tv"); if (m === "a" || m === "c") tvMode = m; } catch (e) {}
 if (["a", "b", "c"].includes(TVQ)) { tvMode = TVQ; $(".tv-modes").hidden = false; }
 tv.dataset.m = tvMode;
 let tvT = 0, tvDrag = null, tvNoClick = false;
@@ -878,24 +877,11 @@ addEventListener("resize", () => { if (tvMode && !tv.hidden) tvLay(tvJ, false); 
 function setTvMode(m) {
   tvMode = tv.dataset.m = m;
   $$(".tv-modes button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.m === m)));
-  $$('.review .seg[data-k="tv"] button').forEach(x => x.setAttribute("aria-pressed", String(x.dataset.v === m)));
   if (!tv.hidden) { tvLay(tvJ, true); tvAmb(); }
 }
 $(".tv-modes").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setTvMode(b.dataset.m); });
 setTvMode(tvMode);
 
-/* review switch (not part of the site): option A or B for the previous trips viewer */
-const rv = $(".review"), rvDots = $(".review-dots");
-$('.review .seg[data-k="tv"]').addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; setTvMode(b.dataset.v); try { localStorage.setItem("beyond-tv", b.dataset.v); } catch (e) {} });
-let rvT = 0;
-const rvSet = on => { clearTimeout(rvT); rv.classList.toggle("open", on); rvDots.setAttribute("aria-expanded", String(on)); };
-rv.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") rvSet(true); });
-rv.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") rvT = setTimeout(() => rvSet(false), 260); });
-let rvPt = "";
-rvDots.addEventListener("pointerdown", e => { rvPt = e.pointerType; });
-rvDots.addEventListener("click", () => { if (rvPt === "mouse") { rvPt = ""; return rvSet(true); } rvPt = ""; rvSet(!rv.classList.contains("open")); if (rv.classList.contains("open")) $(".review-panel button", rv).focus({ preventScroll: true }); });
-rv.addEventListener("focusout", e => { if (!rv.contains(e.relatedTarget) && !rv.matches(":hover")) rvSet(false); });
-document.addEventListener("pointerdown", e => { if (!rv.contains(e.target)) rvSet(false); });
 tv.addEventListener("pointerdown", e => { tvX = e.clientX; });
 tv.addEventListener("pointerup", e => { if (tvMode || tvX == null || e.pointerType === "mouse") return; const dx = e.clientX - tvX; tvX = null; if (Math.abs(dx) > 50) tvPaint(tvJ + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); });
 addEventListener("keydown", e => {
@@ -973,11 +959,15 @@ wTrack.addEventListener("click", e => {
 });
 wTrack.addEventListener("timeupdate", e => { const f = e.target.closest(".mq"); if (f === mqOn) $(".mq-bar i", f).style.width = (e.target.currentTime / e.target.duration * 100 || 0) + "%"; }, true);
 wTrack.addEventListener("ended", e => { if (e.target.closest(".mq") === mqOn) { mqStop(); e.target.play().catch(() => {}); } }, true);
+/* phones: 2027 runs as two rows in opposite directions, each with its own half of the year, so a trip never meets itself */
+const calCards = $$(".cal .marq-track > .cal-card"), calHalf = Math.ceil(calCards.length / 2);
+$(".cal .marq").insertAdjacentHTML("afterend", `<div class="marq cal-r2" aria-label="Trips in 2027, second half"><div class="marq-track"></div></div>`);
+calCards.slice(calHalf).forEach(c => { c.classList.add("r2"); $(".cal-r2 .marq-track").appendChild(c.cloneNode(true)).classList.remove("r2"); });
 /* 06: quote rows loop, pause on hover or touch; figures count up once */
 $$(".marq-track").forEach(track => [...track.children].forEach(c => { const d = c.cloneNode(true); d.setAttribute("aria-hidden", "true"); d.removeAttribute("id"); track.appendChild(d); $$("button", d).forEach(x => (x.tabIndex = -1)); }));
 $$(".mq").forEach(f => mqIO.observe(f));
 watchCodes(wTrack);
-$$(".marq").forEach(m => m.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" && !e.target.closest(".cal-card, .mq-v") && !(narrow() && m.closest(".cal"))) m.classList.toggle("paused"); }));
+$$(".marq").forEach(m => m.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" && !e.target.closest(".cal-card, .mq-v") && !narrow()) m.classList.toggle("paused"); }));
 const figRun = (b, ms = 1500) => {
   if (b.dataset.run) return; b.dataset.run = "1";
   const n = +b.dataset.n;
@@ -1016,27 +1006,29 @@ $$(".apply, .btn").forEach(a => {
 
 /* 07: a card opens only when we have been there before, in the same viewer as the past trips */
 const calPause = $(".cal-pause"), calMarq = $(".cal .marq");
-calPause.addEventListener("click", () => { const p = calMarq.classList.toggle("paused"); calPause.setAttribute("aria-pressed", String(p)); calPause.setAttribute("aria-label", p ? "Play the calendar" : "Pause the calendar"); });
-/* phones: the row moves on its own and can be swiped; a touch hands it to the finger, and it carries on once the row settles */
-const calTrack = $(".cal .marq-track");
-let calOn = false, calLast = 0, calX = -1, calHold = 0;
-const calDrive = now => {
-  if (!calOn) { calLast = 0; return; }
-  const dt = calLast ? Math.min(64, now - calLast) : 0; calLast = now;
-  if (narrow() && now > calHold && !calMarq.classList.contains("paused") && !calMarq.classList.contains("tv-hold")) {
-    const n = calTrack.children.length / 2, p = calTrack.children[n].offsetLeft - calTrack.children[0].offsetLeft;
-    if (calX < 0) calX = calMarq.scrollLeft;
-    calX += dt * .035; if (calX >= p) calX -= p;
-    calMarq.scrollLeft = calX;
-  }
-  requestAnimationFrame(calDrive);
+calPause.addEventListener("click", () => { const p = calMarq.classList.toggle("paused"); $(".cal-r2").classList.toggle("paused", p); calPause.setAttribute("aria-pressed", String(p)); calPause.setAttribute("aria-label", p ? "Play the calendar" : "Pause the calendar"); });
+/* phones: each row moves on its own and can be swiped; a touch hands it to the finger, and it carries on once the row settles */
+const drift = (m, v) => {
+  const t = $(".marq-track", m); let on = false, last = 0, x = -1, hold = 0, P = 0;
+  const per = () => { const k = [...t.children].filter(c => c.offsetParent); return k.length > 1 ? k[k.length / 2].offsetLeft - k[0].offsetLeft : 0; };
+  const step = now => {
+    if (!on) { last = 0; return; }
+    const dt = last ? Math.min(64, now - last) : 0; last = now;
+    if (narrow() && now > hold && !m.classList.contains("paused") && !m.classList.contains("tv-hold")) {
+      if (x < 0) { x = m.scrollLeft; P = per(); }
+      if (P > 0) { x += dt * v; if (x >= P) x -= P; if (x < 0) x += P; m.scrollLeft = x; }
+    }
+    requestAnimationFrame(step);
+  };
+  const touch = () => { hold = Infinity; x = -1; };
+  m.addEventListener("touchstart", touch, { passive: true });
+  m.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") touch(); });
+  ["touchend", "touchcancel"].forEach(ev => m.addEventListener(ev, () => { hold = performance.now() + 1600; }, { passive: true }));
+  m.addEventListener("scroll", () => { if (hold > performance.now()) { hold = Math.max(hold, performance.now() + 1200); x = -1; } }, { passive: true });
+  addEventListener("resize", () => { x = -1; });
+  new IntersectionObserver(([e]) => { if (e.isIntersecting && !on) { on = true; requestAnimationFrame(step); } else if (!e.isIntersecting) on = false; }).observe(m);
 };
-const calTouch = () => { calHold = Infinity; calX = -1; };
-calMarq.addEventListener("touchstart", calTouch, { passive: true });
-calMarq.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") calTouch(); });
-["touchend", "touchcancel"].forEach(ev => calMarq.addEventListener(ev, () => { calHold = performance.now() + 1600; }, { passive: true }));
-calMarq.addEventListener("scroll", () => { if (calHold > performance.now()) { calHold = Math.max(calHold, performance.now() + 1200); calX = -1; } }, { passive: true });
-if (!reduce) new IntersectionObserver(([e]) => { if (e.isIntersecting && !calOn) { calOn = true; requestAnimationFrame(calDrive); } else if (!e.isIntersecting) calOn = false; }).observe(calMarq);
+if (!reduce) $$(".marq").forEach(m => drift(m, m.classList.contains("cal-r2") ? -.035 : .035));
 const BEEN = { "Cape Town": "capetown25", "Cape Town and safari": "capetown", "Beyond ski trip": "alps26", "Maldives yacht trip": "maldives", "Coachella": "coachella", "Raja Ampat": "raja", "Cannes Film Festival": "cannes", "Monaco Grand Prix": "monaco", "Ibiza": "ibiza", "St. Tropez": "sttropez", "Kenya": "kenya" };
 $$(".cal-card").forEach(c => {
   const i = TRIPS.findIndex(d => d.k === BEEN[c.dataset.t]);
@@ -1044,7 +1036,7 @@ $$(".cal-card").forEach(c => {
   c.dataset.i = i; c.classList.add("can-open"); c.setAttribute("aria-label", `${c.dataset.t}: see our last trip`);
   const box = $(".cal-img, .cal-type", c); box.insertAdjacentHTML("beforeend", `<span class="tile-x" aria-hidden="true"><span class="tile-c">Last time</span><i></i></span>`);
 });
-$(".cal .marq-track").addEventListener("click", e => { const c = e.target.closest(".cal-card.can-open"); if (c) openTv(+c.dataset.i, c); });
+$$(".cal .marq-track").forEach(t => t.addEventListener("click", e => { const c = e.target.closest(".cal-card.can-open"); if (c) openTv(+c.dataset.i, c); }));
 
 /* 08: rows swap the photo, the sash types the row in */
 const concEl = $(".conc"), concRows = $$(".conc-row"), concSash = $(".conc-sash"), concPhoto = $(".conc-photo");
@@ -1099,12 +1091,28 @@ concPhoto.addEventListener("touchstart", e => { concX = concRun ? e.touches[0].c
 concPhoto.addEventListener("touchend", e => { if (concX === null) return; const dx = e.changedTouches[0].clientX - concX; concX = null; if (Math.abs(dx) > 40) setConc((concOn + (dx < 0 ? 1 : -1) + concRows.length) % concRows.length); }, { passive: true });
 concLayout();
 setConc(0);
-/* 09: one phone, three screens, captions alternate sides */
+const appTouch = { on: false, end: -1e9 };
+addEventListener("touchstart", () => { appTouch.on = true; }, { passive: true });
+["touchend", "touchcancel"].forEach(ev => addEventListener(ev, () => { appTouch.on = false; appTouch.end = performance.now(); }, { passive: true }));
+/* 09: one phone, three screens, captions alternate sides.
+   Phones: a fast flick that reaches a new screen stops on it, so no screen gets skipped. The phone is pinned, so only the screen changes. */
 function appScroll(H) {
-  const A = appScroll.A || (appScroll.A = { el: $(".app"), track: $(".app-track"), caps: $$(".app-cap"), on: -1 });
-  const r = A.el.getBoundingClientRect();
+  const A = appScroll.A || (appScroll.A = { el: $(".app"), track: $(".app-track"), caps: $$(".app-cap"), on: -1, off: null, y: scrollY, t: 0, v: 0 });
+  const now = performance.now(), y = scrollY;
+  A.v = A.t ? A.v * .5 + .5 * (y - A.y) / Math.max(1, now - A.t) : 0; A.y = y; A.t = now;
+  const r = A.el.getBoundingClientRect(), R = r.height - H, q = -r.top / R, off = -r.top, last = A.off; A.off = off;
+  if (last !== null && off !== last && (appTouch.on || now - appTouch.end < 2500) && Math.abs(A.v) > 1.2 && narrow() && !reduce && !lenis.isSmooth && !root.classList.contains("tv-lock")) {
+    const down = off > last, stops = (down ? [0, .5, .84] : [1, .5, .16]).map(k => k * R);
+    const hit = stops.find(s => down ? last < s - 3 && s <= off : last > s + 3 && s >= off);
+    if (hit !== undefined) {
+      const yT = y + r.top + hit;
+      root.style.overflow = "hidden"; scrollTo(0, yT); lenis.scrollTo(yT, { immediate: true, force: true });
+      setTimeout(() => { root.style.overflow = ""; }, 90);
+      A.v = 0; A.y = scrollY; A.off = null; return appScroll(H);
+    }
+  }
   if (r.top > H || r.bottom < 0) return;
-  const p = clamp(-r.top / (r.height - H)), i = Math.min(2, Math.floor(p * 3));
+  const p = clamp(q), i = Math.min(2, Math.floor(p * 3));
   if (i === A.on) return; A.on = i;
   A.track.style.transform = `translate3d(0, ${-i * 100 / 3}%, 0)`;
   A.caps.forEach((c, k) => { c.classList.toggle("on", k === i); if (k === i) typeIn($("h3", c), c.dataset.h, 520); });
