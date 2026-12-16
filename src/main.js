@@ -18,7 +18,8 @@ const isVid = src => src.endsWith(".mp4");
 
 /* ---------- layout (Hero B, Nav C, chosen 12 Dec) ---------- */
 const H1 = "A Luxury Lifestyle Community for Founders, Entrepreneurs, and Creators";
-let V = { hero: "C", intro: "A", edge: "R", vsl: "early", nav: "D" };
+/* vsl: "off" hides the VSL section and its menu link; "early" puts it back after the hero */
+let V = { hero: "C", intro: "A", edge: "R", vsl: "off", nav: "D" };
 const VI = () => V.intro;
 const VN = () => V.nav;
 const sashOn = () => V.hero === "D" && V.edge !== "N";
@@ -169,7 +170,7 @@ const MENU = [["The film", "#film"], ["Trips and events", "#trips"], ["Who it's 
 const linkHTML = LINKS.map(([t, h]) => `<a class="nl" href="${h}">${esc(t)}</a>`).join("");
 $(".nav-links").innerHTML = linkHTML;
 $(".nav-sash-links").innerHTML = linkHTML;
-$(".menu-list").innerHTML = MENU.map(([t, h], i) => `<li><a href="${h}" style="--d:${120 + i * 45}ms">${esc(t)}</a></li>`).join("");
+$(".menu-list").innerHTML = MENU.filter(([, h]) => h !== "#film" || V.vsl !== "off").map(([t, h], i) => `<li><a href="${h}" style="--d:${120 + i * 45}ms">${esc(t)}</a></li>`).join("");
 $(".menu-sash").innerHTML = sashHTML(CLUB);
 $(".menu-ico").innerHTML = `<svg class="ico-m" width="22" height="10" viewBox="0 0 22 10" fill="currentColor"><rect x="0" y="4.3" width="12" height="1.4"/><rect x="15" y="4.3" width="2.4" height="1.4"/><rect x="20" y="4.3" width="2" height="1.4"/></svg><svg class="ico-x" width="22" height="14" viewBox="0 0 22 14" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M5 1l12 12M17 1L5 13"/></svg>`;
 const go = hash => { const t = $(hash); lenis.scrollTo(t || "#who", { offset: 0, duration: 1.4 }); };
@@ -455,6 +456,7 @@ function measureFilm() {
   FR = { t: top - navH, b: H - top - h, l: pad, r: W - pad - w };
 }
 function filmScroll(H) {
+  if (filmPin.parentElement.hidden) return;
   if (!FR) measureFilm();
   const r = filmPin.parentElement.getBoundingClientRect();
   if (r.top > H || r.bottom < 0) { vslPreview(false); return; }
@@ -470,7 +472,7 @@ function filmScroll(H) {
   filmMedia.style.inset = `${(FR.t * e).toFixed(1)}px ${(FR.r * e).toFixed(1)}px ${(FR.b * e).toFixed(1)}px ${(FR.l * e).toFixed(1)}px`;
   filmMedia.style.setProperty("--fs", (1.04 - .04 * k).toFixed(4));
   vslPreview(k > .9);
-  filmHead.style.opacity = String(Math.min(narrow() ? clamp(1 - r.top / (H * .14)) : 1, clamp(1 - k * 1.6)).toFixed(3));
+  filmHead.style.opacity = String(clamp(1 - k * 1.6).toFixed(3));
   filmHead.style.transform = `translate3d(0, ${(-24 * k).toFixed(1)}px, 0)`;
 }
 addEventListener("resize", () => { FR = null; });
@@ -924,7 +926,7 @@ $(".nav-home").addEventListener("click", e => { e.preventDefault(); lenis.scroll
 
 /* ---------- film placement ---------- */
 const filmEl = $(".film"), pastEl = $(".past"), tripsSec = $(".trips");
-function placeFilm() { if (V.vsl === "late") pastEl.after(filmEl); else tripsSec.before(filmEl); }
+function placeFilm() { filmEl.hidden = V.vsl === "off"; if (V.vsl === "late") pastEl.after(filmEl); else tripsSec.before(filmEl); }
 placeFilm();
 
 /* ---------- start ---------- */

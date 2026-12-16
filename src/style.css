@@ -36,7 +36,7 @@ html:not(.ready) .mark { opacity: 0; }
 /* the film stays shut until the intro opens it, so nothing shows while the fonts load */
 html:not(.no-intro):not(.shown) .hero-media { clip-path: inset(50% 0 50% 0); }
 /* nothing below the hero shows until the intro has opened it */
-html:not(.no-intro):not(.shown) .film-pin { visibility: hidden; }
+html:not(.no-intro):not(.shown) main > section:not(.hero) { visibility: hidden; }
 
 /* nav, shared */
 .nav { position: fixed; inset: 0 0 auto; height: var(--nav-h); z-index: 50; display: flex; align-items: center; gap: 24px; padding: 0 var(--pad); pointer-events: none; color: var(--chrome); transition: color .35s var(--ease); }
@@ -130,7 +130,7 @@ html.no-intro .intro { display: none; }
 [data-hero="C"] .hero-copy { width: min(38vw, 540px); }
 [data-hero="C"] .hero h1 { font-size: clamp(30px, 2.9vw, 46px); }
 /* hero C: the place on screen, bottom right */
-.dest { display: none; position: absolute; right: var(--pad); bottom: calc(var(--pad) - .2em); margin: 0; font: 500 var(--dest-f, 120px)/1 var(--serif); letter-spacing: -.02em; white-space: nowrap; pointer-events: none; }
+.dest { display: none; position: absolute; right: var(--pad); bottom: calc(var(--pad) - .2em + 12px); margin: 0; font: 500 var(--dest-f, 120px)/1 var(--serif); letter-spacing: -.02em; white-space: nowrap; pointer-events: none; }
 [data-hero="C"] .dest { display: block; }
 .dest { transition: opacity .9s var(--ease) .2s; }
 html:not(.shown) .dest { opacity: 0; transition: none; }
@@ -623,7 +623,7 @@ textarea.ap-in { overflow-y: auto; }
   :root { --nav-h: 60px; }
   .apply { padding: 12px 14px; font-size: 11px; }
   /* a shorter hero on phones shows more of the landscape film */
-  .hero { height: 84vh; height: 84svh; min-height: 540px; }
+  .hero { height: 86vh; height: 86svh; min-height: 550px; }
   .hero-copy { width: auto; right: var(--pad); bottom: calc(var(--pad) + 25vw + 36px); gap: 22px; }
   .hero h1 { font-size: clamp(28px, 8.4vw, 36px); }
   [data-hero="D"] .hero-copy { bottom: calc(var(--pad) + 8px); right: var(--pad); width: auto; }
