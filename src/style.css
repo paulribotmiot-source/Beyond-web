@@ -675,11 +675,15 @@ textarea.ap-in { overflow-y: auto; }
   .net { height: auto; padding: 0; }
   .net-pin { position: relative; height: auto; perspective: none; display: grid; align-content: start; padding: 88px 0 72px; gap: 40px; }
   .net-copy { position: static; width: auto; transform: none; order: -1; padding: 0 var(--pad); }
-  /* phones: the industries wrap as small chips, several to a line */
-  .net-ind { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 26px; }
+  /* phones: the industries wrap as small chips in four lines; sized to the screen width and ordered so the lines fill evenly */
+  .net-ind { display: flex; flex-wrap: wrap; justify-content: center; gap: min(1vw, 5px); margin: 26px -8px 0; }
   .net .tags { display: contents; }
-  .net .tags li, .net .tags li:first-child { padding: 7px 10px 6px; border: 1px solid rgba(255, 255, 255, .22); border-radius: 4px; font-size: 9.5px; letter-spacing: .1em; white-space: nowrap; }
+  .net .tags li, .net .tags li:first-child { padding: .7em .82em .6em; border: 1px solid rgba(255, 255, 255, .22); border-radius: 4px; font-size: min(2.18vw, 10px); letter-spacing: .06em; white-space: nowrap; }
   .net .tags li::before { display: none; }
+  .net .tags:nth-child(2) li:nth-child(3) { order: 1; }
+  .net .tags:nth-child(1) li:nth-child(2), .net .tags:nth-child(3) li:nth-child(-n+2) { order: 2; }
+  .net .tags:nth-child(2) li:nth-child(1), .net .tags:nth-child(3) li:nth-child(3) { order: 3; }
+  .net .tags:nth-child(2) li:nth-child(2), .net .tags:nth-child(4) li { order: 4; }
   .net-chat { margin-top: 20px; }
   .net-cloud { position: static; display: grid; grid-template-rows: repeat(3, 40vw); gap: 8px; min-height: 0; transform: none !important; }
   .net-row { display: flex; gap: 8px; height: 100%; min-height: 0; padding: 0 var(--pad); will-change: transform; }
