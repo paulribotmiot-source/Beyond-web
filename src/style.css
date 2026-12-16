@@ -29,7 +29,7 @@ a { color: inherit; }
 .skip { position: fixed; left: 12px; top: -60px; z-index: 100; background: var(--white); color: var(--black); padding: 10px 14px; border-radius: 4px; }
 .skip:focus { top: 12px; }
 
-/* the mark: Bey and ond., placed by script */
+/* the mark: the whole word in one piece, placed by script */
 .mark { position: fixed; inset: 0; z-index: 52; pointer-events: none; color: var(--chrome); transition: color .35s var(--ease), opacity .35s var(--ease); }
 .mark span { position: absolute; left: 0; top: 0; font: 500 100px/.74 var(--serif); letter-spacing: -.02em; white-space: pre; transform-origin: 0 0; will-change: transform; padding-top: .06em; }
 html:not(.ready) .mark { opacity: 0; }
@@ -325,8 +325,8 @@ html.shown .hs, html.shown .nav-sash { transition-delay: .25s; }
 .tv-thumbs button { position: relative; }
 .tv-thumbs .is-vid::after { content: ""; position: absolute; left: 50%; top: 50%; translate: -35% -50%; border-style: solid; border-width: 6px 0 6px 9px; border-color: transparent transparent transparent #fff; filter: drop-shadow(0 0 3px rgba(0, 0, 0, .5)); }
 .tv-nav { display: flex; align-items: center; gap: 6px; }
-.tv-n { font: 500 11px/1 var(--sans); letter-spacing: .14em; margin-right: 10px; font-variant-numeric: tabular-nums; }
-.tv-prev, .tv-next { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .45); display: grid; place-items: center; transition: background .3s var(--ease), color .3s var(--ease); }
+.tv-n { flex: none; white-space: nowrap; font: 500 11px/1 var(--sans); letter-spacing: .14em; margin-right: 10px; font-variant-numeric: tabular-nums; }
+.tv-prev, .tv-next { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .45); display: grid; place-items: center; transition: background .3s var(--ease), color .3s var(--ease); }
 .tv-prev:hover, .tv-next:hover { background: var(--white); color: var(--black); }
 .tv-prev svg, .tv-next svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 1.4; fill: none; }
 .tv-trip { display: grid; justify-items: end; gap: 6px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, .25); min-width: 220px; text-align: right; }
@@ -635,6 +635,8 @@ textarea.ap-in { overflow-y: auto; }
 @media (max-width: 760px) {
   :root { --nav-h: 60px; }
   .apply { padding: 12px 14px; font-size: 11px; }
+  /* a shorter hero on phones shows more of the landscape film */
+  .hero { height: 72vh; height: 72svh; min-height: 520px; }
   .hero-copy { width: auto; right: var(--pad); bottom: calc(var(--pad) + 25vw + 36px); gap: 22px; }
   .hero h1 { font-size: clamp(28px, 8.4vw, 36px); }
   [data-hero="D"] .hero-copy { bottom: calc(var(--pad) + 8px); right: var(--pad); width: auto; }
@@ -680,18 +682,19 @@ textarea.ap-in { overflow-y: auto; }
   .trip { min-height: 0; padding: 26px 0 32px; grid-template-columns: 40px minmax(0, 1fr); color: var(--white); }
   .trip-m { display: block; grid-column: 1 / -1; margin-top: 22px; }
   .btn { margin-top: 40px; }
+  .trips-copy .btn { display: table; margin-inline: auto; }
   .past { padding: 96px var(--pad); }
   .past-head { margin-bottom: 56px; }
-  /* phones: the copy, then three rows of photos that slide past in turn as you scroll */
-  .net { height: 220vh; padding: 0; }
-  .net-pin { perspective: none; display: grid; grid-template-rows: auto 1fr; align-content: start; padding: calc(var(--nav-h) + 28px) 0 32px; gap: 32px; }
-  .net-copy { position: static; width: auto; transform: none; order: -1; text-align: left; justify-items: start; padding: 0 var(--pad); }
-  .net-ind { justify-items: start; gap: 8px; margin-top: 24px; }
-  .net .tags { justify-content: flex-start; flex-wrap: wrap; white-space: normal; row-gap: 8px; margin-left: -29px; clip-path: inset(0 0 0 29px); }
-  .net .tags li:first-child { padding-left: 29px; }
-  .net .tags li:first-child::before { display: block; }
+  /* phones: the copy centered, then three rows of photos that drift past on their own */
+  .net { height: auto; padding: 0; }
+  .net-pin { position: relative; height: auto; perspective: none; display: grid; align-content: start; padding: 88px 0 72px; gap: 40px; }
+  .net-copy { position: static; width: auto; transform: none; order: -1; padding: 0 var(--pad); }
+  .net-ind { gap: 7px; margin-top: 24px; }
+  .net .tags { flex-direction: column; align-items: center; row-gap: 7px; font-size: 9.5px; letter-spacing: .1em; }
+  .net .tags li { padding-left: 0; }
+  .net .tags li::before { display: none; }
   .net-chat { margin-top: 20px; }
-  .net-cloud { position: static; display: grid; grid-template-rows: repeat(3, 1fr); gap: 8px; min-height: 0; transform: none !important; }
+  .net-cloud { position: static; display: grid; grid-template-rows: repeat(3, 40vw); gap: 8px; min-height: 0; transform: none !important; }
   .net-row { display: flex; gap: 8px; height: 100%; min-height: 0; padding: 0 var(--pad); will-change: transform; }
   .net-p { position: relative; left: auto; top: auto; width: auto; height: 100%; flex: none; opacity: 1 !important; transform: none !important; rotate: none; }
   .net-copy::before { display: none; }
@@ -700,21 +703,29 @@ textarea.ap-in { overflow-y: auto; }
   .figs { grid-template-columns: minmax(0, 1fr); row-gap: 40px; margin-top: 72px; }
   .cal { padding: 96px 0; }
   .cal-head { flex-direction: column; align-items: start; margin-bottom: 40px; }
-  .cal-card { width: 78vw; }
+  /* phones: smaller cards in a row the finger can swipe; script keeps it moving between swipes */
+  .cal .marq { overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .cal .marq::-webkit-scrollbar { display: none; }
+  .cal .marq-track { animation: none; }
+  .cal-card { width: 58vw; gap: 12px; }
+  .cal-sash > .w:first-child, .cal-sash > .w:first-child + .cd { display: none; }
+  .cal-cap { padding: 34% 18px 18px; gap: 8px; }
+  .cal-t { font-size: 24px; }
+  .cal-d { font-size: 10px; }
   /* phones: one service at a time, pinned; the row and the photo change in place as you scroll through all eight */
   .conc { display: block; padding: 96px 0 0; }
   .conc-copy { padding: 0 var(--pad); }
-  html.snap-on { scroll-snap-type: y proximity; }
-  .conc-run { height: 520svh; position: relative; }
-  .conc-snap { position: absolute; left: 0; top: calc(52.5svh * (var(--k) + .5)); width: 1px; height: 1px; scroll-snap-align: start; scroll-snap-stop: always; pointer-events: none; }
-  .conc-stage { position: sticky; top: 0; height: 100vh; height: 100lvh; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 20px; padding: calc(var(--nav-h) + 40px) var(--pad) var(--pad); box-sizing: border-box; }
+  .conc-stage { display: grid; gap: 20px; padding: 48px var(--pad) 96px; }
   .conc-stage .conc-list { display: grid; margin: 0; border: 0; }
   .conc-stage .conc-list li { grid-area: 1 / 1; border: 0; opacity: 0; transform: translate3d(0, 14px, 0); transition: opacity .45s var(--ease), transform .6s var(--ease); pointer-events: none; }
   .conc-stage .conc-list li.on { opacity: 1; transform: none; pointer-events: auto; }
   .conc-stage .conc-row { padding: 0; color: var(--black); }
   .conc-stage .conc-d { color: #4a4a47; }
-  .conc-stage .conc-photo { grid-column: auto; height: auto; min-height: 0; aspect-ratio: auto; position: relative; top: auto; }
-  .conc-ticks { display: flex; gap: 4px; margin-top: 14px; padding-left: 40px; }
+  .conc-stage .conc-photo { grid-column: auto; height: auto; min-height: 0; aspect-ratio: 4 / 5; position: relative; top: auto; }
+  .conc-ctl { display: flex; align-items: center; gap: 6px; margin-top: 18px; padding-left: 40px; }
+  .conc-ticks { display: flex; gap: 4px; margin-right: auto; }
+  .conc-arr { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #c4c4c0; display: grid; place-items: center; color: var(--black); }
+  .conc-arr svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 1.4; fill: none; }
   .conc-ticks i { width: 14px; height: 2px; background: #d9d9d6; transition: background .4s var(--ease); }
   .conc-ticks i.on { background: var(--black); }
   .conc-stage .conc-row { grid-template-columns: 40px minmax(0, 1fr); }

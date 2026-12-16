@@ -207,10 +207,9 @@ const unpark = v => {
 
 /* ---------- hero video ---------- */
 const video = $(".hero-video");
-const portrait = narrow() && innerHeight > innerWidth;
 /* connections the browser rates as 3G or slower, or data saver, get the lighter film cuts so photos aren't starved */
 const conn = navigator.connection || {}, slowNet = conn.saveData || /2g|3g/.test(conn.effectiveType || "");
-const sources = portrait ? ["media/hero-loop-portrait.mp4", "media/hero-loop-960.mp4"] : innerWidth < 1100 || slowNet ? ["media/hero-loop-960.mp4", "media/hero-loop.mp4"] : ["media/hero-loop.mp4", "media/hero-loop-960.mp4"];
+const sources = innerWidth < 1100 || slowNet ? ["media/hero-loop-960.mp4", "media/hero-loop.mp4"] : ["media/hero-loop.mp4", "media/hero-loop-960.mp4"];
 let si = 0;
 const tryVideo = () => {
   if (si >= sources.length) { video.removeAttribute("src"); video.style.backgroundImage = "url(media/hero-fallback.jpg)"; video.removeAttribute("poster"); return; }
@@ -226,17 +225,14 @@ let heroNear = true;
 new IntersectionObserver(([e]) => { heroNear = e.isIntersecting; heroNear ? unpark(video) : park(video); }, { rootMargin: "60% 0px" }).observe(video);
 
 /* ---------- the mark: center, corner, nav ---------- */
-const markEl = $(".mark"), bey = $(".m-bey"), ond = $(".m-ond");
+/* the word mark is one piece of text, so no browser or phone can open a gap inside it */
+const markEl = $(".mark"), bey = $(".m-word");
 let G = null;
 function measure() {
   const W = innerWidth, H = innerHeight, nw = narrow();
   const F = nw ? Math.min(W * .3, H * .17) : Math.min(W * .165, H * .29);
-  bey.style.fontSize = ond.style.fontSize = F + "px";
-  /* where "o" starts inside the whole word: Safari drops the tight letter-spacing after the last letter of "Bey", so its width alone leaves a gap */
-  const pw = document.createElement("span"); pw.textContent = "Beyond."; pw.style.cssText = `font-size:${F}px;transform:none;visibility:hidden`; markEl.appendChild(pw);
-  const rg = document.createRange(), tn = pw.firstChild, at = i => { rg.setStart(tn, i); rg.setEnd(tn, i + 1); return rg.getBoundingClientRect().left; };
-  const wbW = at(3) - at(0); pw.remove();
-  const wb = wbW > 0 ? wbW : bey.offsetWidth, wo = ond.offsetWidth, hb = bey.offsetHeight;
+  bey.style.fontSize = F + "px";
+  const wb = bey.offsetWidth, wo = 0, hb = bey.offsetHeight;
   const probe = document.createElement("i"); probe.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline";
   bey.appendChild(probe); const base = probe.offsetTop; probe.remove();
   const cx2 = document.createElement("canvas").getContext("2d"); cx2.font = `500 ${F}px Reckless`;
@@ -268,12 +264,9 @@ function render() {
   const p = clamp(msy / (G.H * (nw ? .42 : .72))), e = inOut(p), eq = expoInOut(q);
   const b = mix(mix(G.center.b, G.corner.b, eq), G.nav.b, e);
   if (pop) b[2] *= 1 + .05 * pop;
-  /* Hero B keeps Beyond. in one piece: ond. rides right after Bey at the same size */
-  const o = V.hero === "A" ? mix(mix(G.center.o, G.corner.o, eq), G.nav.o, e) : [b[0] + G.wb * b[2], b[1], b[2]];
-  if (pop && V.hero === "A") o[2] *= 1 + .05 * pop;
-  b[1] += rise - sep; o[1] += rise + sep;
+  b[1] += rise;
   sections(sy);
-  put(bey, b); put(ond, o);
+  put(bey, b);
   body.classList.toggle("navmark", p > .96);
   ground();
 }
@@ -363,15 +356,6 @@ function sections() {
     setTrip(best);
   }
   if (r.top < H && r.bottom > 0) kwPaint(H);
-  if (concRun) {
-    const rr = concRun.getBoundingClientRect();
-    if (rr.top < H && rr.bottom > 0) {
-      const i = Math.min(concRows.length - 1, Math.floor(clamp(-rr.top / (rr.height - H)) * concRows.length));
-      if (i !== concScroll) { concScroll = i; setConc(i); }
-    }
-    /* snap only near the concierge: iOS slows every fling on a page that snaps */
-    root.classList.toggle("snap-on", rr.top < H && rr.bottom > 0 && !lenis.isStopped && lenis.isScrolling !== "smooth");
-  }
   r = concEl.getBoundingClientRect();
   if (r.top < H && r.bottom > 0 && !narrow()) {
     let best = 0, bd = Infinity;
@@ -397,17 +381,36 @@ netCloud.innerHTML = Array.from({ length: NETN }, (_, i) => {
   return `<figure class="net-p frame" data-d="${d}" data-cx="${(x + w / 2).toFixed(1)}" data-cy="${(y + 10).toFixed(1)}" style="--x:${x.toFixed(1)}%;--y:${y.toFixed(1)}%;--w:${w.toFixed(1)}vw;--r:${r}deg"><img src="media/net2/${String(i + 1).padStart(2, "0")}.webp?2" alt="" loading="lazy" decoding="async"></figure>`;
 }).join("");
 const netPs = $$(".net-p"), netRows = [];
-/* phones: three rows of 16 photos; as you scroll they slide past, the middle row the other way */
+/* phones: three rows of 16 photos drift past on their own, the middle row the other way, so the section never holds the scroll */
 function netLayout() {
   if (narrow() === netRows.length > 0) return;
   if (narrow()) {
-    for (let k = 0; k < 3; k++) { const row = document.createElement("div"); row.className = "net-row"; netPs.filter((_, i) => i % 3 === k && i < 48).forEach(f => row.appendChild(f)); netCloud.appendChild(row); netRows.push(row); }
+    for (let k = 0; k < 3; k++) {
+      const row = document.createElement("div"); row.className = "net-row"; const fs = netPs.filter((_, i) => i % 3 === k && i < 48);
+      fs.forEach(f => row.appendChild(f)); fs.forEach(f => { const c = f.cloneNode(true); c.setAttribute("aria-hidden", "true"); row.appendChild(c); });
+      netCloud.appendChild(row); netRows.push(row);
+    }
     netPs.slice(48).forEach(f => (f.hidden = true));
   } else {
     netPs.forEach(f => { f.hidden = false; netCloud.appendChild(f); }); netRows.splice(0).forEach(r => r.remove());
   }
 }
 netLayout();
+const NET_V = [.026, .02, .032];
+let netOn = false, netT = 0, netLast = 0;
+const netDrift = now => {
+  if (!netOn || !netRows.length) { netLast = 0; return; }
+  netT += netLast ? Math.min(64, now - netLast) : 0; netLast = now;
+  netRows.forEach((row, k) => {
+    const n = row.children.length / 2, p = row._p || (row._p = row.children[n].offsetLeft - row.children[0].offsetLeft);
+    if (!p) return;
+    const d = (netT * NET_V[k]) % p;
+    row.style.transform = `translate3d(${(k === 1 ? d - p : -d).toFixed(1)}px, 0, 0)`;
+  });
+  requestAnimationFrame(netDrift);
+};
+new IntersectionObserver(([e]) => { const on = e.isIntersecting && !reduce && netRows.length > 0; if (on && !netOn) { netOn = true; requestAnimationFrame(netDrift); } else if (!on) netOn = false; }).observe(netEl);
+addEventListener("resize", () => netRows.forEach(r => (r._p = 0)));
 let pmx = 0, pmy = 0, smx = 0, smy = 0;
 addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; pmx = e.clientX / innerWidth - .5; pmy = e.clientY / innerHeight - .5; }, { passive: true });
 function network(H) {
@@ -415,12 +418,6 @@ function network(H) {
   if (netRows.length) {
     if (r.top > 2 * H || r.bottom < 0) return;
     if (!netRows.eager) { netRows.eager = 1; $$("img", netCloud).forEach(im => (im.loading = "eager")); }
-    if (reduce) return;
-    const q = clamp(-r.top / (r.height - H));
-    netRows.forEach((row, k) => {
-      const span = Math.max(0, row.scrollWidth - innerWidth), t = k === 1 ? 1 - q : q * (k ? .85 : 1);
-      row.style.transform = `translate3d(${(-span * t).toFixed(1)}px, 0, 0)`;
-    });
     return;
   }
   if (r.top > H || r.bottom < 0 || narrow() || reduce) return;
@@ -980,7 +977,7 @@ wTrack.addEventListener("ended", e => { if (e.target.closest(".mq") === mqOn) { 
 $$(".marq-track").forEach(track => [...track.children].forEach(c => { const d = c.cloneNode(true); d.setAttribute("aria-hidden", "true"); d.removeAttribute("id"); track.appendChild(d); $$("button", d).forEach(x => (x.tabIndex = -1)); }));
 $$(".mq").forEach(f => mqIO.observe(f));
 watchCodes(wTrack);
-$$(".marq").forEach(m => m.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" && !e.target.closest(".cal-card, .mq-v")) m.classList.toggle("paused"); }));
+$$(".marq").forEach(m => m.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" && !e.target.closest(".cal-card, .mq-v") && !(narrow() && m.closest(".cal"))) m.classList.toggle("paused"); }));
 const figRun = (b, ms = 1500) => {
   if (b.dataset.run) return; b.dataset.run = "1";
   const n = +b.dataset.n;
@@ -1020,6 +1017,26 @@ $$(".apply, .btn").forEach(a => {
 /* 07: a card opens only when we have been there before, in the same viewer as the past trips */
 const calPause = $(".cal-pause"), calMarq = $(".cal .marq");
 calPause.addEventListener("click", () => { const p = calMarq.classList.toggle("paused"); calPause.setAttribute("aria-pressed", String(p)); calPause.setAttribute("aria-label", p ? "Play the calendar" : "Pause the calendar"); });
+/* phones: the row moves on its own and can be swiped; a touch hands it to the finger, and it carries on once the row settles */
+const calTrack = $(".cal .marq-track");
+let calOn = false, calLast = 0, calX = -1, calHold = 0;
+const calDrive = now => {
+  if (!calOn) { calLast = 0; return; }
+  const dt = calLast ? Math.min(64, now - calLast) : 0; calLast = now;
+  if (narrow() && now > calHold && !calMarq.classList.contains("paused") && !calMarq.classList.contains("tv-hold")) {
+    const n = calTrack.children.length / 2, p = calTrack.children[n].offsetLeft - calTrack.children[0].offsetLeft;
+    if (calX < 0) calX = calMarq.scrollLeft;
+    calX += dt * .035; if (calX >= p) calX -= p;
+    calMarq.scrollLeft = calX;
+  }
+  requestAnimationFrame(calDrive);
+};
+const calTouch = () => { calHold = Infinity; calX = -1; };
+calMarq.addEventListener("touchstart", calTouch, { passive: true });
+calMarq.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") calTouch(); });
+["touchend", "touchcancel"].forEach(ev => calMarq.addEventListener(ev, () => { calHold = performance.now() + 1600; }, { passive: true }));
+calMarq.addEventListener("scroll", () => { if (calHold > performance.now()) { calHold = Math.max(calHold, performance.now() + 1200); calX = -1; } }, { passive: true });
+if (!reduce) new IntersectionObserver(([e]) => { if (e.isIntersecting && !calOn) { calOn = true; requestAnimationFrame(calDrive); } else if (!e.isIntersecting) calOn = false; }).observe(calMarq);
 const BEEN = { "Cape Town": "capetown25", "Cape Town and safari": "capetown", "Beyond ski trip": "alps26", "Maldives yacht trip": "maldives", "Coachella": "coachella", "Raja Ampat": "raja", "Cannes Film Festival": "cannes", "Monaco Grand Prix": "monaco", "Ibiza": "ibiza", "St. Tropez": "sttropez", "Kenya": "kenya" };
 $$(".cal-card").forEach(c => {
   const i = TRIPS.findIndex(d => d.k === BEEN[c.dataset.t]);
@@ -1057,25 +1074,29 @@ function setConc(i) {
 }
 concRows.forEach((r, i) => { r.addEventListener("pointerenter", () => setConc(i)); r.addEventListener("focus", () => setConc(i)); r.addEventListener("click", () => setConc(i)); });
 $$(".conc-code").forEach(c => { c.innerHTML = morseSVG(c.dataset.w, 360, 18, { on: true }); });
-/* phones: the list and the photo move into a pinned stage; one row at a time, in place */
+/* phones: one row at a time above the photo; arrows (or a swipe on the photo) step through all eight, and the page scrolls past freely */
 const concCopy = $(".conc-copy"), concList = $(".conc-list");
 let concRun = null, concTicks = null;
 function concLayout() {
   if (narrow() === !!concRun) return;
   if (narrow()) {
     concRun = document.createElement("div"); concRun.className = "conc-run";
-    /* one snap point per row: a swipe stops at the next row, however hard */
-    concRun.innerHTML = concRows.map((_, k) => `<i class="conc-snap" style="--k:${k}" aria-hidden="true"></i>`).join("");
     const st = document.createElement("div"); st.className = "conc-stage";
-    const head = document.createElement("div");
+    const head = document.createElement("div"), ctl = document.createElement("div"); ctl.className = "conc-ctl";
     concTicks = document.createElement("div"); concTicks.className = "conc-ticks"; concTicks.setAttribute("aria-hidden", "true"); concTicks.innerHTML = concRows.map(() => "<i></i>").join("");
-    head.append(concList, concTicks); st.append(head, concPhoto); concRun.append(st); concEl.append(concRun);
+    ctl.innerHTML = `<button class="conc-arr" type="button" data-d="-1" aria-label="Previous service"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></button><button class="conc-arr" type="button" data-d="1" aria-label="Next service"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button>`;
+    ctl.prepend(concTicks);
+    ctl.addEventListener("click", e => { const b = e.target.closest(".conc-arr"); if (b) setConc((concOn + +b.dataset.d + concRows.length) % concRows.length); });
+    head.append(concList, ctl); st.append(head, concPhoto); concRun.append(st); concEl.append(concRun);
   } else {
     concCopy.append(concList); concEl.append(concPhoto); concRun.remove(); concRun = concTicks = null;
   }
   concScroll = -1; const i = concOn; concOn = -1; setConc(Math.max(0, i));
   requestAnimationFrame(() => { concSash.style.width = concRun ? concPhoto.offsetHeight * .84 + "px" : ""; });
 }
+let concX = null;
+concPhoto.addEventListener("touchstart", e => { concX = concRun ? e.touches[0].clientX : null; }, { passive: true });
+concPhoto.addEventListener("touchend", e => { if (concX === null) return; const dx = e.changedTouches[0].clientX - concX; concX = null; if (Math.abs(dx) > 40) setConc((concOn + (dx < 0 ? 1 : -1) + concRows.length) % concRows.length); }, { passive: true });
 concLayout();
 setConc(0);
 /* 09: one phone, three screens, captions alternate sides */
