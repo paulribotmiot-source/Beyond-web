@@ -937,15 +937,15 @@ addEventListener("resize", () => {
 });
 /* 06: members on camera, in Louis's order. Trips are our guesses until Louis confirms them. Three show, the rest open with the button. Muted previews play in view; a tap plays the full video with sound */
 const WORDS = [
-  { k: "hrithik", t: "0:47", who: "Hrithik", q: "I think this was the perfect first trip for me. The selection of guys was amazing." },
-  { k: "luke", t: "0:18", who: "Luke Davis", q: "The thing I love the most about Beyond is that you put the effort into picking the best trips and the best excursions." },
-  { k: "dobrik", t: "0:26", who: "David Dobrik", q: "Every time you come on these trips, it's like you can't get any better. And then it does get better." },
-  { k: "lewis", t: "0:19", who: "Lewis", q: "We're always in the coolest places, the most exclusive parties. We get to skip every line." },
-  { k: "raphael", t: "0:31", who: "Raphael", q: "I expected something and it's much, much better than I thought." },
-  { k: "bella", t: "0:14", who: "Bella", q: "This has been the best day of my life. Seriously the best day of my life." }
+  { k: "hrithik", who: "Hrithik", q: "I think this was the perfect first trip for me. The selection of guys was amazing." },
+  { k: "luke", who: "Luke Davis", q: "The thing I love the most about Beyond is that you put the effort into picking the best trips and the best excursions." },
+  { k: "dobrik", who: "David Dobrik", q: "Every time you come on these trips, it's like you can't get any better. And then it does get better." },
+  { k: "lewis", who: "Lewis", q: "We're always in the coolest places, the most exclusive parties. We get to skip every line." },
+  { k: "raphael", who: "Raphael", q: "I expected something and it's much, much better than I thought." },
+  { k: "bella", who: "Bella", q: "This has been the best day of my life. Seriously the best day of my life." }
 ];
 const W_N = 3, wGrid = $(".words-grid"), wMore = $(".words-more");
-wGrid.innerHTML = WORDS.map((d, i) => `<figure class="mq${i >= W_N ? " more" : ""}"><button class="mq-v frame" type="button" style="background-image:url(media/words/t-${d.k}.jpg)" aria-label="Play: ${esc(d.who)}"><video muted playsinline loop preload="none" poster="media/words/t-${d.k}.jpg" src="media/words/t-${d.k}-p.mp4" data-prev="media/words/t-${d.k}-p.mp4" data-full="media/words/t-${d.k}.mp4"></video><span class="mq-name" aria-hidden="true">${esc(d.who)}</span><span class="mq-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6.5v11l9-5.5z"/></svg></span><span class="mq-bar" aria-hidden="true"><i></i></span></button><blockquote>&ldquo;${esc(d.q)}&rdquo;</blockquote><figcaption class="sx q-sash"><span class="cd" data-l="BEY"></span><span class="two"><span>Beyond.</span><span>${d.t}</span></span><span class="cd" data-l="OND"></span></figcaption></figure>`).join("");
+wGrid.innerHTML = WORDS.map((d, i) => `<figure class="mq${i >= W_N ? " more" : ""}"><button class="mq-v frame" type="button" style="background-image:url(media/words/t-${d.k}.jpg)" aria-label="Play: ${esc(d.who)}"><video muted playsinline loop preload="none" poster="media/words/t-${d.k}.jpg" src="media/words/t-${d.k}-p.mp4" data-prev="media/words/t-${d.k}-p.mp4" data-full="media/words/t-${d.k}.mp4"></video><span class="mq-name" aria-hidden="true">${esc(d.who)}</span><span class="mq-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6.5v11l9-5.5z"/></svg></span><span class="mq-bar" aria-hidden="true"><i></i></span></button><blockquote>&ldquo;${esc(d.q)}&rdquo;</blockquote><figcaption class="sx q-sash"><span class="cd" data-l="BEY"></span><span class="two"><span>${esc(d.who)}</span></span><span class="cd" data-l="OND"></span></figcaption></figure>`).join("");
 let mqOn = null;
 /* stopping swaps the full video back to its silent preview */
 const mqStop = () => {
