@@ -935,32 +935,40 @@ addEventListener("resize", () => {
   if (narrow() && innerWidth === rzW) return;
   rzW = innerWidth; clearTimeout(rz); rz = setTimeout(() => { measure(); netLayout(); concLayout(); }, 120);
 });
-/* 06: members on camera. Muted previews play in view; a tap plays one with sound */
+/* 06: members on camera, in Louis's order. Three show, the rest open with the button. Muted previews play in view; a tap plays the full video with sound */
 const WORDS = [
-  { v: "ct-long", q: "The difference with an experience is it actually bonds you. It's a whole week, a whole experience.", w: "Cape Town" },
-  { v: "ra1", q: "Coachella was so fun, but nothing beats doing something like this. I feel like this has been life-changing.", w: "Raja Ampat" },
-  { v: "ib-long", q: "I joined Beyond in October of 2025. This is my fourth trip.", who: "Lewis", w: "Ibiza" },
-  { v: "co", q: "The sunset was insane. The best sunset I've ever seen in my life.", w: "Coachella" },
-  { v: "al2", q: "That's the thing I love the most about Beyond, is that you put the effort into picking the best trips and the best excursions.", w: "French Alps" },
-  { v: "sw", q: "This has been the best day ever, but it just keeps building up.", w: "Safari week" },
-  { v: "ra2", q: "I just know it's going to be better than the last. It always gets better.", w: "Raja Ampat" }
+  { k: "hrithik", t: "0:47", who: "Hrithik", q: "I think this was the perfect first trip for me. The selection of guys was amazing." },
+  { k: "luke", t: "0:18", who: "Luke Davis", q: "The thing I love the most about Beyond is that you put the effort into picking the best trips and the best excursions." },
+  { k: "dobrik", t: "0:26", who: "David Dobrik", q: "Every time you come on these trips, it's like you can't get any better. And then it does get better." },
+  { k: "lewis", t: "0:19", who: "Lewis", q: "We're always in the coolest places, the most exclusive parties. We get to skip every line." },
+  { k: "raphael", t: "0:31", who: "Raphael", q: "I expected something and it's much, much better than I thought." },
+  { k: "bella", t: "0:14", who: "Bella", q: "This has been the best day of my life. Seriously the best day of my life." }
 ];
-const wTrack = $(".words-track"), wMarq = wTrack.parentElement;
-wTrack.innerHTML = WORDS.map(d => `<figure class="mq" data-v="${d.v}"><button class="mq-v frame" type="button" style="background-image:url(media/words/${d.v}.jpg)" aria-label="Play: ${esc(d.who || "Member")}, ${esc(d.w)}"><video muted playsinline loop preload="none" poster="media/words/${d.v}.jpg" src="media/words/${d.v}.mp4"></video><span class="mq-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6.5v11l9-5.5z"/></svg></span><span class="mq-bar" aria-hidden="true"><i></i></span></button><blockquote>&ldquo;${esc(d.q)}&rdquo;</blockquote><figcaption class="sx q-sash"><span class="cd" data-l="BEY"></span><span class="two"><span>${esc(d.who || "Member")}</span><span>${esc(d.w)}</span></span><span class="cd" data-l="OND"></span></figcaption></figure>`).join("");
+const W_N = 3, wGrid = $(".words-grid"), wMore = $(".words-more");
+wGrid.innerHTML = WORDS.map((d, i) => `<figure class="mq${i >= W_N ? " more" : ""}"><button class="mq-v frame" type="button" style="background-image:url(media/words/t-${d.k}.jpg)" aria-label="Play: ${esc(d.who)}"><video muted playsinline loop preload="none" poster="media/words/t-${d.k}.jpg" src="media/words/t-${d.k}-p.mp4" data-prev="media/words/t-${d.k}-p.mp4" data-full="media/words/t-${d.k}.mp4"></video><span class="mq-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6.5v11l9-5.5z"/></svg></span><span class="mq-bar" aria-hidden="true"><i></i></span></button><blockquote>&ldquo;${esc(d.q)}&rdquo;</blockquote><figcaption class="sx q-sash"><span class="cd" data-l="BEY"></span><span class="two"><span>${esc(d.who)}</span><span>${d.t}</span></span><span class="cd" data-l="OND"></span></figcaption></figure>`).join("");
 let mqOn = null;
-const mqStop = () => { if (!mqOn) return; const v = $("video", mqOn); v.muted = true; v.loop = true; mqOn.classList.toggle("live", false); mqOn = null; wMarq.classList.toggle("paused", false); };
+/* stopping swaps the full video back to its silent preview */
+const mqStop = () => {
+  if (!mqOn) return; const f = mqOn, v = $("video", f); mqOn = null;
+  f.classList.remove("live"); $(".mq-bar i", f).style.width = "0%";
+  v.muted = true; v.loop = true; v.src = v.dataset.prev;
+  if (f.dataset.vis && !reduce) v.play().catch(() => {});
+};
 const mqIO = new IntersectionObserver(es => es.forEach(e => { const v = $("video", e.target), f = e.target; f.dataset.vis = e.isIntersecting ? "1" : ""; if (e.isIntersecting && !reduce) { v.preload = "auto"; v.play().catch(() => {}); } else if (f !== mqOn) v.pause(); }), { rootMargin: "100% 120px" });
 /* the poster sits behind the clip, which fades in once it is playing, so there is no flash */
-wTrack.addEventListener("playing", e => e.target.classList.add("ok"), true);
-wTrack.addEventListener("click", e => {
+wGrid.addEventListener("playing", e => e.target.classList.add("ok"), true);
+wGrid.addEventListener("click", e => {
   const b = e.target.closest(".mq-v"); if (!b) return;
   const f = b.parentElement, v = $("video", f);
   if (mqOn === f) { if (v.paused) v.play(); else v.pause(); return; }
-  mqStop(); mqOn = f; f.classList.add("live"); wMarq.classList.add("paused");
-  v.currentTime = 0; v.muted = false; v.loop = false; v.play().catch(() => {});
+  mqStop(); mqOn = f; f.classList.add("live");
+  v.src = v.dataset.full; v.muted = false; v.loop = false; v.play().catch(() => {});
 });
-wTrack.addEventListener("timeupdate", e => { const f = e.target.closest(".mq"); if (f === mqOn) $(".mq-bar i", f).style.width = (e.target.currentTime / e.target.duration * 100 || 0) + "%"; }, true);
-wTrack.addEventListener("ended", e => { if (e.target.closest(".mq") === mqOn) { mqStop(); e.target.play().catch(() => {}); } }, true);
+wGrid.addEventListener("timeupdate", e => { const f = e.target.closest(".mq"); if (f === mqOn) $(".mq-bar i", f).style.width = (e.target.currentTime / e.target.duration * 100 || 0) + "%"; }, true);
+wGrid.addEventListener("ended", e => { if (e.target.closest(".mq") === mqOn) mqStop(); }, true);
+const setWMore = open => { wGrid.classList.toggle("all", open); wMore.setAttribute("aria-expanded", String(open)); wMore.textContent = open ? "Show fewer" : `See all ${WORDS.length} videos`; };
+setWMore(false);
+wMore.addEventListener("click", () => { const open = !wGrid.classList.contains("all"); if (!open && mqOn && mqOn.classList.contains("more")) mqStop(); setWMore(open); if (!open) lenis.scrollTo("#words", { duration: 1 }); });
 /* phones: 2027 runs as two rows in opposite directions, each with its own half of the year, so a trip never meets itself */
 const calCards = $$(".cal .marq-track > .cal-card"), calHalf = Math.ceil(calCards.length / 2);
 $(".cal .marq").insertAdjacentHTML("afterend", `<div class="marq cal-r2" aria-label="Trips in 2027, second half"><div class="marq-track"></div></div>`);
@@ -968,7 +976,7 @@ calCards.slice(calHalf).forEach(c => { c.classList.add("r2"); $(".cal-r2 .marq-t
 /* 06: quote rows loop, pause on hover or touch; figures count up once */
 $$(".marq-track").forEach(track => [...track.children].forEach(c => { const d = c.cloneNode(true); d.setAttribute("aria-hidden", "true"); d.removeAttribute("id"); track.appendChild(d); $$("button", d).forEach(x => (x.tabIndex = -1)); }));
 $$(".mq").forEach(f => mqIO.observe(f));
-watchCodes(wTrack);
+watchCodes(wGrid);
 $$(".marq").forEach(m => m.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" && !e.target.closest(".cal-card, .mq-v") && !narrow()) m.classList.toggle("paused"); }));
 const figRun = (b, ms = 1500) => {
   if (b.dataset.run) return; b.dataset.run = "1";
